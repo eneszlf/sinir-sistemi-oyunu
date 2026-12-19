@@ -34,8 +34,7 @@
     background: radial-gradient(circle at 50% 15%, #16223b 0%, var(--bg-dark, #060a12) 80%);
     color: var(--text-main, #f8fafc);
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+    display: block;
     overflow-x: hidden;
     position: relative;
   }
@@ -175,19 +174,15 @@
     width: 100%;
   }
   .turn-pill {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     text-align: center;
-    padding: 5px 18px;
-    font-size: clamp(0.9rem, 2vw, 1.05rem);
-  }
-
-  .turn-pill {
     background: #1e293b;
     border: 1px solid #334155;
-    padding: 3px 12px;
+    padding: 4px 14px;
     border-radius: 999px;
     font-weight: 800;
-    font-size: 0.88rem;
+    font-size: clamp(0.9rem, 2vw, 1.05rem);
+    white-space: nowrap;
   }
 
   .phase-pill {
@@ -256,6 +251,7 @@
   }
 
   .combo-tag.active { display: inline-flex; align-items: center; gap: 6px; }
+  .combo-tag:not(.active) { display: none; }
 
   /* Kenarlara Doğru Genişletilmiş 3D Harita Alanı */
   main {
@@ -529,19 +525,18 @@
     background: rgba(3, 7, 18, 0.86);
     backdrop-filter: blur(7px);
     display: none;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
     padding: 18px;
-    overflow-y: auto;
     z-index: 100;
   }
 
-  .modal-backdrop.open { display: flex; z-index: 400; }
+  .modal-backdrop.open { display: flex; z-index: 420; }
 
   .modal-box {
     position: relative;
     width: 100%;
-    max-width: 840px;
+    max-width: 940px;
     background: var(--panel-bg, #0f172a);
     border: 1px solid #334155;
     border-radius: 22px;
@@ -626,7 +621,7 @@
   }
 
   .question-text {
-    font-size: 1.32rem;
+    font-size: clamp(1.4rem, 2.6vw, 1.72rem);
     font-weight: 700;
     line-height: 1.48;
     margin: 10px 0 20px;
@@ -655,7 +650,7 @@
     background: #192336;
     border: 2px solid #2e3d59;
     color: var(--text-main, #f8fafc);
-    font-size: 1.06rem;
+    font-size: clamp(1.05rem, 1.9vw, 1.2rem);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.16s ease;
@@ -1276,6 +1271,77 @@
     text-align: center;
   }
   .how-wrap { max-width: 1040px; margin: 0 auto; }
+
+  /* === OYUN SONU EKRANI === */
+  .end-screen {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 400;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 22px;
+    background: rgba(3, 7, 18, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .end-screen.open { display: flex; }
+  .end-trophy { font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1; margin-bottom: 6px; }
+  .end-winner {
+    font-size: clamp(1.5rem, 4.4vw, 2.6rem);
+    font-weight: 900;
+    margin: 0 0 8px;
+    color: #ffffff;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+  }
+  .end-reason {
+    font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+    color: #e2e8f0;
+    max-width: 700px;
+    margin: 0 0 18px;
+  }
+  .end-scores {
+    display: flex;
+    gap: clamp(10px, 2vw, 20px);
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .end-score-box {
+    min-width: clamp(130px, 22vw, 200px);
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 2px solid #334155;
+  }
+  .end-score-name { font-weight: 800; font-size: clamp(0.9rem, 2vw, 1.05rem); }
+  .end-score-num { font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 900; margin-top: 4px; }
+  .end-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .end-btn {
+    padding: clamp(13px, 2vw, 17px) clamp(26px, 5vw, 46px);
+    border-radius: 16px;
+    border: none;
+    font-family: inherit;
+    font-size: clamp(0.98rem, 2.1vw, 1.12rem);
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .end-btn.primary { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; box-shadow: 0 12px 32px rgba(34, 197, 94, 0.45); }
+  .end-btn.secondary { background: #1e293b; color: #e2e8f0; border: 2px solid #334155; }
+  .end-btn:hover { transform: translateY(-2px); }
+
+  /* harita inceleme modu */
+  body.show-map .end-screen { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; justify-content: flex-end; }
+  body.show-map .end-head { display: none; }
+  body.show-map #endMapBtn { display: none; }
+  body.show-map #endNewBtn { display: none; }
+  body.show-map #endNewBtnMap { display: inline-block; }
+  #endNewBtnMap { display: none; }
+  .end-head { display: flex; flex-direction: column; align-items: center; }
+  body.show-map .end-screen { padding-bottom: 22px; }
 </style>
 </head>
 <body>
@@ -1312,10 +1378,10 @@
   </div>
 </header>
 
-<div class="status-banner">
+<div class="status-banner" style="display:none;">
   <div id="statusText">Hazırlık aşaması: Stratejinizi belirleyin ve alttaki butona basın.</div>
-  <div class="combo-tag" id="comboBadge">⚡ KOMBO AKTİF: <span id="comboCount">0</span> Rakip Bölge Riskte</div>
 </div>
+<div class="combo-tag" id="comboBadge" style="position:fixed; left:50%; transform:translateX(-50%); bottom:96px; z-index:60;">⚡ KOMBO AKTİF: <span id="comboCount">0</span> Rakip Bölge Riskte</div>
 
 <main>
   <div class="map-wrapper">
@@ -1453,7 +1519,32 @@
         <input class="name-input" id="p2NameInput" type="text" maxlength="24" placeholder="Turuncu oyuncu" autocomplete="off" spellcheck="false">
         <div class="name-hint">Boş bırakırsan "Turuncu oyuncu" yazılır.</div>
       </div>
-      <button class="name-start-btn" id="nameStartBtn">Oyuna Başla</button>
+    </div>
+    <button class="name-start-btn" id="nameStartBtn">Oyuna Başla</button>
+  </div>
+</div>
+
+<!-- OYUN SONU EKRANI -->
+<div class="end-screen" id="endScreen">
+  <div class="end-head">
+    <div class="end-trophy" id="endTrophy">&#127942;</div>
+    <h1 class="end-winner" id="endWinner"></h1>
+    <p class="end-reason" id="endReason"></p>
+    <div class="end-scores">
+      <div class="end-score-box" id="endBox1" style="border-color: var(--p1-color);">
+        <div class="end-score-name" id="endName1" style="color:#93c5fd;"></div>
+        <div class="end-score-num" id="endScore1"></div>
+      </div>
+      <div class="end-score-box" id="endBox2" style="border-color: var(--p2-color);">
+        <div class="end-score-name" id="endName2" style="color:#fdba74;"></div>
+        <div class="end-score-num" id="endScore2"></div>
+      </div>
+    </div>
+  </div>
+  <div class="end-btns">
+    <button class="end-btn secondary" id="endMapBtn">Haritayı Göster</button>
+    <button class="end-btn primary" id="endNewBtn">Yeni Oyun</button>
+    <button class="end-btn primary" id="endNewBtnMap">Yeni Oyun</button>
   </div>
 </div>
 
@@ -3337,6 +3428,16 @@ var announceTitleEl = document.getElementById("announceTitle");
 var announceSubEl = document.getElementById("announceSub");
 var announceBtnEl = document.getElementById("announceBtn");
 var nameBackBtnEl = document.getElementById("nameBackBtn");
+var endScreenEl = document.getElementById("endScreen");
+var endWinnerEl = document.getElementById("endWinner");
+var endReasonEl = document.getElementById("endReason");
+var endTrophyEl = document.getElementById("endTrophy");
+var endName1El = document.getElementById("endName1");
+var endName2El = document.getElementById("endName2");
+var endScore1El = document.getElementById("endScore1");
+var endScore2El = document.getElementById("endScore2");
+var endMapBtnEl = document.getElementById("endMapBtn");
+var endNewBtnEl = document.getElementById("endNewBtn");
 
 var playerNames = { p1: "", p2: "" };
 var gameStarted = false;
@@ -3413,6 +3514,7 @@ function updateThemeFab() {
   if (questionModal.classList.contains("open")) hide = true;
   if (infoModal.classList.contains("open")) hide = true;
   if (announceScreenEl && announceScreenEl.classList.contains("open")) hide = true;
+  if (endScreenEl && endScreenEl.classList.contains("open")) hide = true;
   if (hide) {
     themeFabEl.classList.add("hidden");
     themeMenuEl.classList.remove("open");
@@ -3450,6 +3552,7 @@ function initGame() {
     recentlyCapturedId: null,
     recentlyFlaggedId: null,
     liftedFlagIds: [],
+    liftedFlagOwner: {},
     pendingHexId: null,
     selectedHexId: null,
     isSiege: false,
@@ -3748,7 +3851,7 @@ function renderMap() {
       lbl.textContent = hex.castleOf === 1 ? "Mavi Kale" : "Turuncu Kale";
       g.appendChild(lbl);
     } else if (flagOwner && state.comboActive || isLiftingFlag) {
-      var displayFlagOwner = flagOwner || state.currentPlayer;
+      var displayFlagOwner = isLiftingFlag && state.liftedFlagOwner && state.liftedFlagOwner[hex.id] ? state.liftedFlagOwner[hex.id] : (flagOwner || state.currentPlayer);
       var flag3D = create3DFlagElement(x - 6, y + 6, displayFlagOwner, isJustFlagged, isLiftingFlag);
       g.appendChild(flag3D);
       var lbl = document.createElementNS(SVG_NS, "text");
@@ -3803,6 +3906,14 @@ function renderHud() {
   }
   var subTurnInfo = state.movesInCurrentTurn === 0 ? "(Turun 1. Hamlesi)" : "(Turun 2. Hamlesi)";
   if (state.phase === "GAMEOVER") {
+    startTurnBtn.textContent = "Yeni Oyun";
+    startTurnBtn.disabled = true;
+    endComboBtn.classList.remove("visible");
+    statusTextEl.innerHTML = "";
+    statusTextEl.style.display = "none";
+    return;
+  }
+  if (false) {
     startTurnBtn.disabled = false;
     startTurnBtn.style.display = "inline-block";
     startTurnBtn.textContent = "Yeni Oyun";
@@ -3867,6 +3978,7 @@ function triggerFlagLiftAnimation(hexIds) {
   renderAll();
   setTimeout(function () {
     state.liftedFlagIds = [];
+    state.liftedFlagOwner = {};
     renderMap();
   }, 780);
 }
@@ -3893,8 +4005,10 @@ function finishComboSafely() {
   if (!state.comboActive)
     return;
   var finalizedIds = [].concat(state.comboCapturedIds);
+  state.liftedFlagOwner = {};
   finalizedIds.forEach(function (id) {
     state.owners[id] = state.currentPlayer;
+    state.liftedFlagOwner[id] = state.currentPlayer;
     state.flags[id] = null;
   });
   state.comboActive = false;
@@ -4104,7 +4218,9 @@ function onContinueAfterAnswer() {
   if (!state.lastAnswerWasCorrect) {
     if (state.comboActive && state.comboCapturedIds.length > 0) {
       var failedFlagIds = [].concat(state.comboCapturedIds);
+      state.liftedFlagOwner = {};
       failedFlagIds.forEach(function (id) {
+        state.liftedFlagOwner[id] = state.currentPlayer;
         state.flags[id] = null;
       });
       state.comboActive = false;
@@ -4151,9 +4267,9 @@ function onContinueAfterAnswer() {
 }
 function completePlayerMove() {
   state.movesInCurrentTurn++;
+  state.currentPlayer = getOpponent(state.currentPlayer);
+  state.phase = "PREP";
   if (state.movesInCurrentTurn < 2) {
-    state.currentPlayer = getOpponent(state.currentPlayer);
-    state.phase = "PREP";
     renderAll();
     return;
   }
@@ -4259,9 +4375,15 @@ function finishGame(forcedWinner, byCastleCapture) {
     winnerText = "Dostluk / Berabere!";
     reasonText = "İki oyuncu da eşit sayıda bölgeye sahip.";
   }
-  infoModalContentEl.innerHTML = "\n    <div class=\"end-modal-content\">\n      <div class=\"winner-trophy\">\uD83C\uDFC6</div>\n      <div class=\"winner-title\">" + winnerText + "</div>\n      <div style=\"color:#cbd5e1; font-size:1.05rem;\">" + reasonText + "</div>\n      <div class=\"final-scores\">\n        <div class=\"final-box\" style=\"border-color: var(--p1-color);\">\n          <div style=\"font-weight:800; color:#93c5fd;\">" + getPlayerName(1) + "</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p1Count + "</div>\n        </div>\n        <div class=\"final-box\" style=\"border-color: var(--p2-color);\">\n          <div style=\"font-weight:800; color:#fdba74;\">" + getPlayerName(2) + "</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p2Count + "</div>\n        </div>\n      </div>\n    </div>\n  ";
-  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\" style=\"justify-content:center;\">\n      <button class=\"continue-btn secondary-btn\" onclick=\"closeInfoModal()\">Haritayı İncele</button>\n      <button class=\"continue-btn\" onclick=\"openNameScreen()\">Yeni Oyun Başlat</button>\n    </div>\n  ";
-  infoModal.classList.add("open");
+  endTrophyEl.innerHTML = byCastleCapture ? "&#127942;" : (p1Count === p2Count ? "&#129309;" : "&#127942;");
+  endWinnerEl.textContent = winnerText;
+  endReasonEl.textContent = reasonText;
+  endName1El.textContent = getPlayerName(1);
+  endName2El.textContent = getPlayerName(2);
+  endScore1El.textContent = p1Count;
+  endScore2El.textContent = p2Count;
+  document.body.classList.remove("show-map");
+  endScreenEl.classList.add("open");
   if (typeof updateThemeFab === "function") updateThemeFab();
 }
 function openRulesModal() {
@@ -4295,6 +4417,19 @@ document.getElementById("nameBackBtn").addEventListener("click", function () {
   openMainMenu();
 });
 document.getElementById("announceBtn").addEventListener("click", closeAnnounce);
+document.getElementById("endNewBtn").addEventListener("click", function () {
+  endScreenEl.classList.remove("open");
+  document.body.classList.remove("show-map");
+  openNameScreen();
+});
+document.getElementById("endMapBtn").addEventListener("click", function () {
+  document.body.classList.add("show-map");
+});
+document.getElementById("endNewBtnMap").addEventListener("click", function () {
+  endScreenEl.classList.remove("open");
+  document.body.classList.remove("show-map");
+  openNameScreen();
+});
 p1NameInputEl.addEventListener("keydown", function (e) {
   if (e.key === "Enter") startGameWithNames();
 });
