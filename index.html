@@ -884,6 +884,294 @@
   @media (hover: none) {
     .option-btn:hover:not(:disabled) { border-color: #2e3d59; background: #192336; }
   }
+
+  /* === ANA MENÜ / İSİM EKRANI / TEMA (sonradan eklendi) === */
+  :root[data-theme="mor"] {
+    --bg-dark: #150c26;
+    --panel-bg: #1e1236;
+    --panel-border: #3b2a63;
+    --text-main: #f6f2ff;
+    --text-muted: #b7a6d6;
+    --valid-glow: #a78bfa;
+  }
+  :root[data-theme="yesil"] {
+    --bg-dark: #06140d;
+    --panel-bg: #0e2318;
+    --panel-border: #1d4230;
+    --text-main: #f2fdf6;
+    --text-muted: #9dc4ad;
+    --valid-glow: #34d399;
+  }
+  :root[data-theme="mor"] body {
+    background: radial-gradient(circle at 50% 15%, #2a1b4d 0%, var(--bg-dark, #150c26) 80%);
+  }
+  :root[data-theme="yesil"] body {
+    background: radial-gradient(circle at 50% 15%, #12301f 0%, var(--bg-dark, #06140d) 80%);
+  }
+  :root[data-theme="mor"] header { background: rgba(24, 14, 44, 0.95); }
+  :root[data-theme="mor"] .player-card,
+  :root[data-theme="mor"] .rule-card,
+  :root[data-theme="mor"] .final-box { background: #241745; }
+  :root[data-theme="mor"] .status-banner { background: rgba(34, 22, 62, 0.9); }
+  :root[data-theme="mor"] .turn-pill,
+  :root[data-theme="mor"] .target-badge,
+  :root[data-theme="mor"] .timer-box { background: #2b1c50; }
+  :root[data-theme="mor"] .mini-btn { background: #2b1c50; border-color: #4a3578; }
+  :root[data-theme="mor"] .mini-btn:hover { background: #3a2666; }
+  :root[data-theme="mor"] .modal-box { border-color: #4a3578; }
+  :root[data-theme="yesil"] header { background: rgba(10, 28, 19, 0.95); }
+  :root[data-theme="yesil"] .player-card,
+  :root[data-theme="yesil"] .rule-card,
+  :root[data-theme="yesil"] .final-box { background: #122c1e; }
+  :root[data-theme="yesil"] .status-banner { background: rgba(16, 40, 28, 0.9); }
+  :root[data-theme="yesil"] .turn-pill,
+  :root[data-theme="yesil"] .target-badge,
+  :root[data-theme="yesil"] .timer-box { background: #16331f; }
+  :root[data-theme="yesil"] .mini-btn { background: #16331f; border-color: #245239; }
+  :root[data-theme="yesil"] .mini-btn:hover { background: #1f452c; }
+  :root[data-theme="yesil"] .modal-box { border-color: #245239; }
+
+  /* Tam ekran katman (ana menü + isim ekranı) */
+  .overlay-screen {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 300;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    overflow-y: auto;
+    background: radial-gradient(circle at 50% 20%, #16223b 0%, var(--bg-dark, #060a12) 82%);
+  }
+  :root[data-theme="mor"] .overlay-screen {
+    background: radial-gradient(circle at 50% 20%, #2a1b4d 0%, var(--bg-dark, #150c26) 82%);
+  }
+  :root[data-theme="yesil"] .overlay-screen {
+    background: radial-gradient(circle at 50% 20%, #12301f 0%, var(--bg-dark, #06140d) 82%);
+  }
+  .overlay-screen.open { display: flex; }
+
+  .menu-box {
+    width: 100%;
+    max-width: 640px;
+    text-align: center;
+    padding: 8px 6px;
+  }
+  .menu-title {
+    font-size: clamp(1.5rem, 4.4vw, 2.5rem);
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    margin: 0 0 6px;
+    color: var(--text-main, #f8fafc);
+    text-shadow: 0 0 26px rgba(56, 189, 248, 0.35);
+  }
+  .menu-sub {
+    font-size: clamp(0.85rem, 2vw, 1rem);
+    color: var(--text-muted, #94a3b8);
+    margin: 0 0 26px;
+  }
+  .menu-btn {
+    display: block;
+    width: 100%;
+    margin: 0 auto 14px;
+    padding: clamp(14px, 2.2vw, 18px) 22px;
+    border-radius: 16px;
+    border: none;
+    font-family: inherit;
+    font-size: clamp(1rem, 2.4vw, 1.22rem);
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+  .menu-btn.primary {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+    box-shadow: 0 10px 28px rgba(37, 99, 235, 0.45);
+  }
+  .menu-btn.secondary {
+    background: #1e293b;
+    color: var(--text-main, #f8fafc);
+    border: 2px solid #334155;
+  }
+  :root[data-theme="mor"] .menu-btn.secondary { background: #2b1c50; border-color: #4a3578; }
+  :root[data-theme="yesil"] .menu-btn.secondary { background: #16331f; border-color: #245239; }
+  .menu-btn:hover { transform: translateY(-2px); }
+  .menu-btn:active { transform: translateY(0); }
+
+  .theme-row {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--panel-border, #1e293b);
+  }
+  .theme-row-label {
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted, #94a3b8);
+    margin-bottom: 10px;
+  }
+  .theme-options {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .theme-btn {
+    flex: 1 1 0;
+    min-width: 96px;
+    padding: 12px 10px;
+    border-radius: 12px;
+    border: 2px solid #334155;
+    background: #0f172a;
+    color: #cbd5e1;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .theme-btn .chip {
+    width: 14px; height: 14px; border-radius: 50%; display: inline-block;
+    border: 1px solid rgba(255,255,255,0.35);
+  }
+  .theme-btn[data-theme-btn="koyu"] .chip { background: #16223b; }
+  .theme-btn[data-theme-btn="mor"] .chip { background: #7c3aed; }
+  .theme-btn[data-theme-btn="yesil"] .chip { background: #16a34a; }
+  .theme-btn.active {
+    border-color: var(--valid-glow, #38bdf8);
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+  }
+
+  /* İsim girme ekranı */
+  .name-box {
+    width: 100%;
+    max-width: 860px;
+    text-align: center;
+  }
+  .name-grid {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: clamp(14px, 3vw, 40px);
+    flex-wrap: wrap;
+    margin: 10px 0 6px;
+  }
+  .name-col {
+    flex: 1 1 260px;
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .name-castle {
+    width: clamp(84px, 16vw, 132px);
+    height: auto;
+    margin-bottom: 8px;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.6));
+  }
+  .name-label {
+    font-size: clamp(0.95rem, 2.1vw, 1.15rem);
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .name-col.p1 .name-label { color: #93c5fd; }
+  .name-col.p2 .name-label { color: #fdba74; }
+  .name-input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 2px solid #334155;
+    background: #0f172a;
+    color: var(--text-main, #f8fafc);
+    font-family: inherit;
+    font-size: clamp(1rem, 2.2vw, 1.1rem);
+    font-weight: 700;
+    text-align: center;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .name-col.p1 .name-input { border-color: #2563eb; }
+  .name-col.p2 .name-input { border-color: #ea580c; }
+  .name-col.p1 .name-input:focus { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35); }
+  .name-col.p2 .name-input:focus { box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.35); }
+  .name-hint {
+    font-size: 0.82rem;
+    color: var(--text-muted, #94a3b8);
+    margin-top: 6px;
+  }
+  .name-start-btn {
+    margin-top: 22px;
+    width: 100%;
+    max-width: 360px;
+    padding: clamp(14px, 2.2vw, 18px) 22px;
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: clamp(1rem, 2.4vw, 1.2rem);
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 10px 28px rgba(34, 197, 94, 0.4);
+  }
+  .name-start-btn:hover { transform: translateY(-2px); }
+
+  /* Sol alt köşedeki tema düğmesi (oyun içi, dikkat dağıtmayan) */
+  #themeFab {
+    position: fixed;
+    left: 14px;
+    bottom: 14px;
+    z-index: 40;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid #334155;
+    background: rgba(15, 23, 42, 0.72);
+    color: #94a3b8;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    touch-action: manipulation;
+  }
+  #themeFab:hover { opacity: 1; transform: scale(1.06); }
+  :root[data-theme="mor"] #themeFab { background: rgba(30, 18, 54, 0.8); border-color: #4a3578; }
+  :root[data-theme="yesil"] #themeFab { background: rgba(14, 35, 24, 0.8); border-color: #245239; }
+  #themeFab.hidden { display: none; }
+
+  #themeMenu {
+    position: fixed;
+    left: 14px;
+    bottom: 62px;
+    z-index: 41;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid #334155;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+  }
+  #themeMenu.open { display: flex; }
+  :root[data-theme="mor"] #themeMenu { background: rgba(30, 18, 54, 0.97); border-color: #4a3578; }
+  :root[data-theme="yesil"] #themeMenu { background: rgba(14, 35, 24, 0.97); border-color: #245239; }
+  #themeMenu .theme-btn { min-width: 128px; padding: 9px 12px; font-size: 0.86rem; }
+
+  @media (hover: none) and (pointer: coarse) {
+    #themeFab { width: 46px; height: 46px; font-size: 1.15rem; opacity: 0.7; }
+    .name-grid { gap: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -893,7 +1181,7 @@
 <header>
   <div class="player-card p1 active" id="p1Card">
     <div class="player-info">
-      <div class="player-name"><span class="dot"></span> 1. Oyuncu (Mavi)</div>
+      <div class="player-name"><span class="dot"></span> <span id="p1CardName">1. Oyuncu (Mavi)</span></div>
       <div class="player-sub">Ana Kale: Sol Uç (3D Kule)</div>
     </div>
     <div class="score-badge" id="p1Score">1</div>
@@ -916,7 +1204,7 @@
 
   <div class="player-card p2" id="p2Card">
     <div class="player-info">
-      <div class="player-name"><span class="dot"></span> 2. Oyuncu (Turuncu)</div>
+      <div class="player-name"><span class="dot"></span> <span id="p2CardName">2. Oyuncu (Turuncu)</span></div>
       <div class="player-sub">Ana Kale: Sağ Uç (3D Kule)</div>
     </div>
     <div class="score-badge" id="p2Score">1</div>
@@ -947,6 +1235,11 @@
           <stop offset="0%" stop-color="#475569" />
           <stop offset="60%" stop-color="#334155" />
           <stop offset="100%" stop-color="#1e293b" />
+        </linearGradient>
+        <linearGradient id="gradGoldTowerMini" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#fef08a" />
+          <stop offset="50%" stop-color="#eab308" />
+          <stop offset="100%" stop-color="#a16207" />
         </linearGradient>
         <linearGradient id="gradGoldTower" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stop-color="#fef08a" />
@@ -1007,6 +1300,74 @@
       <button class="continue-btn" id="continueBtn">Kapat ve Devam Et</button>
     </div>
   </div>
+</div>
+
+<!-- ANA MENÜ -->
+<div class="overlay-screen" id="mainMenu">
+  <div class="menu-box">
+    <h1 class="menu-title">İnsanda Sinir Sistemi Bölge Oyunu</h1>
+    <p class="menu-sub">Bölgeleri fethet, soruları bil, rakibin kalesini kuşat.</p>
+    <button class="menu-btn primary" id="menuStartBtn">Oyuna Başla</button>
+    <button class="menu-btn secondary" id="menuHowBtn">Nasıl Oynanır?</button>
+    <div class="theme-row">
+      <div class="theme-row-label">Tema Seçeneği</div>
+      <div class="theme-options">
+        <button class="theme-btn active" data-theme-btn="koyu"><span class="chip"></span>Koyu</button>
+        <button class="theme-btn" data-theme-btn="mor"><span class="chip"></span>Koyu Mor</button>
+        <button class="theme-btn" data-theme-btn="yesil"><span class="chip"></span>Koyu Yeşil</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- İSİM GİRME EKRANI -->
+<div class="overlay-screen" id="nameScreen">
+  <div class="name-box">
+    <h1 class="menu-title" style="font-size: clamp(1.3rem, 3.6vw, 2rem);">Oyuncu İsimleri</h1>
+    <div class="name-grid">
+      <div class="name-col p2">
+        <svg class="name-castle" viewBox="-70 -70 140 150" aria-hidden="true">
+          <ellipse cx="0" cy="60" rx="40" ry="12" fill="rgba(0,0,0,0.45)"/>
+          <polygon points="-38,-8 0,6 0,56 -38,42" fill="#ffedd5" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="0,6 38,-8 38,42 0,56" fill="#fdba74" stroke="#0f172a" stroke-width="1.4"/>
+          <path d="M -22 44 L -22 26 Q -15 18 -9 26 L -9 49 Z" fill="#0f172a"/>
+          <polygon points="0,-18 42,-2 0,14 -42,-2" fill="url(#gradGoldTowerMini)" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="0,-44 -22,-6 0,2" fill="#7c2d12"/>
+          <polygon points="0,-44 22,-6 0,2" fill="#0f172a" opacity="0.75"/>
+          <line x1="0" y1="-44" x2="0" y2="-60" stroke="#f8fafc" stroke-width="2.6"/>
+          <polygon points="0,-60 26,-53 0,-45" fill="#facc15"/>
+        </svg>
+        <div class="name-label">Turuncu oyuncu ismi:</div>
+        <input class="name-input" id="p2NameInput" type="text" maxlength="24" placeholder="Turuncu oyuncu" autocomplete="off" spellcheck="false">
+        <div class="name-hint">Boş bırakırsan "Turuncu oyuncu" yazılır.</div>
+      </div>
+      <div class="name-col p1">
+        <svg class="name-castle" viewBox="-70 -70 140 150" aria-hidden="true">
+          <ellipse cx="0" cy="60" rx="40" ry="12" fill="rgba(0,0,0,0.45)"/>
+          <polygon points="-38,-8 0,6 0,56 -38,42" fill="#dbeafe" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="0,6 38,-8 38,42 0,56" fill="#93c5fd" stroke="#0f172a" stroke-width="1.4"/>
+          <path d="M -22 44 L -22 26 Q -15 18 -9 26 L -9 49 Z" fill="#0f172a"/>
+          <polygon points="0,-18 42,-2 0,14 -42,-2" fill="url(#gradGoldTowerMini)" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="0,-44 -22,-6 0,2" fill="#1e3a8a"/>
+          <polygon points="0,-44 22,-6 0,2" fill="#0f172a" opacity="0.75"/>
+          <line x1="0" y1="-44" x2="0" y2="-60" stroke="#f8fafc" stroke-width="2.6"/>
+          <polygon points="0,-60 26,-53 0,-45" fill="#38bdf8"/>
+        </svg>
+        <div class="name-label">Mavi oyuncu ismi:</div>
+        <input class="name-input" id="p1NameInput" type="text" maxlength="24" placeholder="Mavi oyuncu" autocomplete="off" spellcheck="false">
+        <div class="name-hint">Boş bırakırsan "Mavi oyuncu" yazılır.</div>
+      </div>
+    </div>
+    <button class="name-start-btn" id="nameStartBtn">Oyuna Başla</button>
+  </div>
+</div>
+
+<!-- Sol alt köşe: tema düğmesi -->
+<button id="themeFab" title="Tema değiştir" aria-label="Tema değiştir">🎨</button>
+<div id="themeMenu">
+  <button class="theme-btn" data-theme-btn="koyu"><span class="chip"></span>Koyu</button>
+  <button class="theme-btn" data-theme-btn="mor"><span class="chip"></span>Koyu Mor</button>
+  <button class="theme-btn" data-theme-btn="yesil"><span class="chip"></span>Koyu Yeşil</button>
 </div>
 
 <!-- Oyun Sonu / Görselli Kurallar / Onay Modalı -->
@@ -2860,6 +3221,77 @@ var continueBtnEl = document.getElementById("continueBtn");
 var infoModal = document.getElementById("infoModal");
 var infoModalContentEl = document.getElementById("infoModalContent");
 var infoModalFooterEl = document.getElementById("infoModalFooter");
+
+/* === ANA MENÜ / İSİM / TEMA (sonradan eklendi) === */
+var mainMenuEl = document.getElementById("mainMenu");
+var nameScreenEl = document.getElementById("nameScreen");
+var themeFabEl = document.getElementById("themeFab");
+var themeMenuEl = document.getElementById("themeMenu");
+var p1NameInputEl = document.getElementById("p1NameInput");
+var p2NameInputEl = document.getElementById("p2NameInput");
+var p1CardNameEl = document.getElementById("p1CardName");
+var p2CardNameEl = document.getElementById("p2CardName");
+
+var playerNames = { p1: "", p2: "" };
+var gameStarted = false;
+
+function applyTheme(theme) {
+  if (theme !== "mor" && theme !== "yesil") theme = "koyu";
+  document.documentElement.setAttribute("data-theme", theme);
+  var btns = document.querySelectorAll("[data-theme-btn]");
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].classList.toggle("active", btns[i].getAttribute("data-theme-btn") === theme);
+  }
+  try { localStorage.setItem("sinirTema", theme); } catch (e) {}
+}
+function loadTheme() {
+  var t = "koyu";
+  try { t = localStorage.getItem("sinirTema") || "koyu"; } catch (e) {}
+  applyTheme(t);
+}
+function openMainMenu() {
+  gameStarted = false;
+  mainMenuEl.classList.add("open");
+  nameScreenEl.classList.remove("open");
+  themeFabEl.classList.add("hidden");
+  themeMenuEl.classList.remove("open");
+}
+function openNameScreen() {
+  infoModal.classList.remove("open");
+  mainMenuEl.classList.remove("open");
+  nameScreenEl.classList.add("open");
+  themeFabEl.classList.add("hidden");
+  themeMenuEl.classList.remove("open");
+  p1NameInputEl.value = "";
+  p2NameInputEl.value = "";
+  setTimeout(function () {
+    try { p1NameInputEl.focus(); } catch (e) {}
+  }, 120);
+}
+function startGameWithNames() {
+  var n1 = (p1NameInputEl.value || "").trim();
+  var n2 = (p2NameInputEl.value || "").trim();
+  playerNames.p1 = n1 ? n1 : "Mavi oyuncu";
+  playerNames.p2 = n2 ? n2 : "Turuncu oyuncu";
+  gameStarted = true;
+  nameScreenEl.classList.remove("open");
+  mainMenuEl.classList.remove("open");
+  initGame();
+  updateThemeFab();
+}
+function updateThemeFab() {
+  var hide = false;
+  if (!gameStarted) hide = true;
+  if (questionModal.classList.contains("open")) hide = true;
+  if (infoModal.classList.contains("open")) hide = true;
+  if (hide) {
+    themeFabEl.classList.add("hidden");
+    themeMenuEl.classList.remove("open");
+  } else {
+    themeFabEl.classList.remove("hidden");
+  }
+}
+
 function initGame() {
   clearInterval(state.timerId);
   clearTimeout(state.blinkTimeoutId);
@@ -2903,13 +3335,15 @@ function initGame() {
   };
   questionModal.classList.remove("open");
   infoModal.classList.remove("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
   renderAll();
 }
 function getOpponent(p) {
   return p === 1 ? 2 : 1;
 }
 function getPlayerName(p) {
-  return p === 1 ? "1. Oyuncu (Mavi oyuncu)" : "2. Oyuncu (Turuncu oyuncu)";
+  if (p === 1) return (playerNames.p1 || "Mavi oyuncu");
+  return (playerNames.p2 || "Turuncu oyuncu");
 }
 function hasRemainingNeutralHexes() {
   return (Object.values(state.owners).some(function (owner) {
@@ -3233,6 +3667,9 @@ function renderHud() {
   }
   p1CardEl.classList.toggle("active", state.currentPlayer === 1);
   p2CardEl.classList.toggle("active", state.currentPlayer === 2);
+  if (p1CardNameEl) p1CardNameEl.textContent = getPlayerName(1);
+  if (p2CardNameEl) p2CardNameEl.textContent = getPlayerName(2);
+  if (typeof updateThemeFab === "function") updateThemeFab();
   startTurnBtn.classList.remove("p1-turn", "p2-turn");
   startTurnBtn.classList.add(state.currentPlayer === 1 ? "p1-turn" : "p2-turn");
   if (state.comboActive && state.comboCapturedIds.length > 0) {
@@ -3458,6 +3895,7 @@ function openQuestionModal(qObj) {
     }
   }, 1000);
   questionModal.classList.add("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
 }
 function updateSiegeShields() {
   for (var i = 1; i <= 3; i++) {
@@ -3539,6 +3977,7 @@ function showWrongResult(isTimeout) {
 }
 function onContinueAfterAnswer() {
   questionModal.classList.remove("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
   if (!state.lastAnswerWasCorrect) {
     if (state.comboActive && state.comboCapturedIds.length > 0) {
       var failedFlagIds = [].concat(state.comboCapturedIds);
@@ -3667,9 +4106,10 @@ function resolveFirstHalfEnd() {
   state.currentPlayer = state.startingPlayer;
   state.phase = "PREP";
   renderAll();
-  infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#38bdf8;\">1. Yarı Sona Erdi \u2014 Savaş Dönemi Başlıyor!</h2>\n    <p style=\"line-height:1.55; color:#e2e8f0;\">\n      İlk yarıda alınan tarafsız bölgeler: <strong>1. Oyuncu (Mavi oyuncu): " + c1 + "</strong> | <strong>2. Oyuncu (Turuncu oyuncu): " + c2 + "</strong>.<br>\n      İlk yarıyı önde tamamlayan taraf: <strong>" + getPlayerName(halfLeader) + "</strong>.\n    </p>\n    <ul style=\"line-height:1.65; color:#cbd5e1;\">\n      <li><strong>Önde tamamlayan oyuncunun payı:</strong> Kendine ve rakibine komşu olmayan tarafsız bölgelerden <strong>" + leaderBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Geride kalan oyuncunun payı:</strong> Kendine komşu olan tarafsız bölgelerden <strong>" + trailingBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Her iki tarafa komşu ortak bölgeler:</strong> <strong>" + sharedContestedCount + "</strong> ortak bölge, ilk yarıyı önde tamamlayan <strong>" + getPlayerName(halfLeader) + "</strong>'a verildi.</li>\n    </ul>\n    <p style=\"color:#fde047; font-weight:700;\">2. Yarı (14 Tur) başladı! Artık rakip bölgelere saldırabilir ve rakip ana kaleyi kuşatabilirsiniz.</p>\n  ";
+  infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#38bdf8;\">1. Yarı Sona Erdi \u2014 Savaş Dönemi Başlıyor!</h2>\n    <p style=\"line-height:1.55; color:#e2e8f0;\">\n      İlk yarıda alınan tarafsız bölgeler: <strong>" + getPlayerName(1) + ": " + c1 + "</strong> | <strong>" + getPlayerName(2) + ": " + c2 + "</strong>.<br>\n      İlk yarıyı önde tamamlayan taraf: <strong>" + getPlayerName(halfLeader) + "</strong>.\n    </p>\n    <ul style=\"line-height:1.65; color:#cbd5e1;\">\n      <li><strong>Önde tamamlayan oyuncunun payı:</strong> Kendine ve rakibine komşu olmayan tarafsız bölgelerden <strong>" + leaderBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Geride kalan oyuncunun payı:</strong> Kendine komşu olan tarafsız bölgelerden <strong>" + trailingBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Her iki tarafa komşu ortak bölgeler:</strong> <strong>" + sharedContestedCount + "</strong> ortak bölge, ilk yarıyı önde tamamlayan <strong>" + getPlayerName(halfLeader) + "</strong>'a verildi.</li>\n    </ul>\n    <p style=\"color:#fde047; font-weight:700;\">2. Yarı (14 Tur) başladı! Artık rakip bölgelere saldırabilir ve rakip ana kaleyi kuşatabilirsiniz.</p>\n  ";
   infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn\" onclick=\"closeInfoModal()\">2. Yarıya Başla</button>\n    </div>\n  ";
   infoModal.classList.add("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
 }
 function finishGame(forcedWinner, byCastleCapture) {
   clearInterval(state.timerId);
@@ -3690,37 +4130,69 @@ function finishGame(forcedWinner, byCastleCapture) {
     winnerText = getPlayerName(forcedWinner) + " Kazandı!";
     reasonText = "Rakip Ana Kale 3/3 kuşatma sorusuyla düşürüldü \u2014 tüm 19 bölge kazanan tarafa geçti (19 - 0)!";
   } else if (p1Count > p2Count) {
-    winnerText = "1. Oyuncu (Mavi oyuncu) Kazandı!";
+    winnerText = getPlayerName(1) + " Kazandı!";
     reasonText = "22 turluk mücadele sonunda en fazla bölgeye sahip oldu.";
   } else if (p2Count > p1Count) {
-    winnerText = "2. Oyuncu (Turuncu oyuncu) Kazandı!";
+    winnerText = getPlayerName(2) + " Kazandı!";
     reasonText = "22 turluk mücadele sonunda en fazla bölgeye sahip oldu.";
   } else {
     winnerText = "Dostluk / Berabere!";
     reasonText = "İki oyuncu da eşit sayıda bölgeye sahip.";
   }
-  infoModalContentEl.innerHTML = "\n    <div class=\"end-modal-content\">\n      <div class=\"winner-trophy\">\uD83C\uDFC6</div>\n      <div class=\"winner-title\">" + winnerText + "</div>\n      <div style=\"color:#cbd5e1; font-size:1.05rem;\">" + reasonText + "</div>\n      <div class=\"final-scores\">\n        <div class=\"final-box\" style=\"border-color: var(--p1-color);\">\n          <div style=\"font-weight:800; color:#93c5fd;\">1. Oyuncu (Mavi oyuncu)</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p1Count + "</div>\n        </div>\n        <div class=\"final-box\" style=\"border-color: var(--p2-color);\">\n          <div style=\"font-weight:800; color:#fdba74;\">2. Oyuncu (Turuncu oyuncu)</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p2Count + "</div>\n        </div>\n      </div>\n    </div>\n  ";
-  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\" style=\"justify-content:center;\">\n      <button class=\"continue-btn secondary-btn\" onclick=\"closeInfoModal()\">Haritayı İncele</button>\n      <button class=\"continue-btn\" onclick=\"initGame()\">Yeni Oyun Başlat</button>\n    </div>\n  ";
+  infoModalContentEl.innerHTML = "\n    <div class=\"end-modal-content\">\n      <div class=\"winner-trophy\">\uD83C\uDFC6</div>\n      <div class=\"winner-title\">" + winnerText + "</div>\n      <div style=\"color:#cbd5e1; font-size:1.05rem;\">" + reasonText + "</div>\n      <div class=\"final-scores\">\n        <div class=\"final-box\" style=\"border-color: var(--p1-color);\">\n          <div style=\"font-weight:800; color:#93c5fd;\">" + getPlayerName(1) + "</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p1Count + "</div>\n        </div>\n        <div class=\"final-box\" style=\"border-color: var(--p2-color);\">\n          <div style=\"font-weight:800; color:#fdba74;\">" + getPlayerName(2) + "</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p2Count + "</div>\n        </div>\n      </div>\n    </div>\n  ";
+  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\" style=\"justify-content:center;\">\n      <button class=\"continue-btn secondary-btn\" onclick=\"closeInfoModal()\">Haritayı İncele</button>\n      <button class=\"continue-btn\" onclick=\"openNameScreen()\">Yeni Oyun Başlat</button>\n    </div>\n  ";
   infoModal.classList.add("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
 }
 function openRulesModal() {
   infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#38bdf8;\">Oyun Kuralları (Görsel Rehber)</h2>\n    <div class=\"visual-rules-grid\">\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"65,24 95,41 95,75 65,92 35,75 35,41\" fill=\"#1e293b\" stroke=\"#38bdf8\" stroke-width=\"2.5\"/>\n          <text x=\"65\" y=\"62\" fill=\"#f8fafc\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Bölge</text>\n          <path d=\"M106 58 L136 58\" stroke=\"#facc15\" stroke-width=\"3\" stroke-dasharray=\"4 3\"/>\n          <polygon points=\"136,52 148,58 136,64\" fill=\"#facc15\"/>\n          <rect x=\"155\" y=\"34\" width=\"66\" height=\"48\" rx=\"10\" fill=\"#0f172a\" stroke=\"#38bdf8\" stroke-width=\"2\"/>\n          <text x=\"188\" y=\"55\" fill=\"#7dd3fc\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">20 Saniye</text>\n          <text x=\"188\" y=\"72\" fill=\"#cbd5e1\" font-size=\"10\" text-anchor=\"middle\">Biyoloji Sorusu</text>\n        </svg>\n        <h4>1. Hamle & 20 sn Soru</h4>\n        <p>Her turda her oyuncu kendi bölgelerine komşu tek bir hedef seçer ve 20 saniyelik sinir sistemi sorusunu yanıtlar. Yanlışta açıklama gösterilir ve sıra geçer.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <rect x=\"14\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#1e293b\" stroke=\"#64748b\"/>\n          <text x=\"65\" y=\"36\" fill=\"#93c5fd\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı (8 Tur)</text>\n          <text x=\"65\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Sadece Tarafsız Bölgeler</text>\n          <rect x=\"124\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#2a1714\" stroke=\"#f97316\"/>\n          <text x=\"175\" y=\"36\" fill=\"#fdba74\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">2. Yarı (14 Tur)</text>\n          <text x=\"175\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Rakip Bölge & Kale</text>\n          <rect x=\"24\" y=\"72\" width=\"192\" height=\"42\" rx=\"8\" fill=\"#0f172a\" stroke=\"#38bdf8\"/>\n          <text x=\"120\" y=\"90\" fill=\"#f8fafc\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı Sonu Paylaşımı</text>\n          <text x=\"120\" y=\"105\" fill=\"#cbd5e1\" font-size=\"9\" text-anchor=\"middle\">Önde bitiren ayrı ve ortakları alır, gerideki komşusunu alır</text>\n        </svg>\n        <h4>2. İki Yarı & 1. Yarı Sonu</h4>\n        <p>1. yarı (8 tur) sonunda önde bitiren oyuncu ayrı ve ortak komşu tarafsız bölgeleri, geride kalan oyuncu ise kendi komşularını alır. 2. yarıda (14 tur) savaş açılır.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"56,34 80,48 80,76 56,90 32,76 32,48\" fill=\"#ea580c\" stroke=\"#facc15\" stroke-width=\"2.5\" stroke-dasharray=\"5 3\"/>\n          <line x1=\"56\" y1=\"62\" x2=\"56\" y2=\"28\" stroke=\"#f8fafc\" stroke-width=\"2.5\"/>\n          <polygon points=\"57,28 74,33 57,39\" fill=\"#3b82f6\"/>\n          <path d=\"M90 58 L114 58\" stroke=\"#facc15\" stroke-width=\"2.5\"/>\n          <polygon points=\"114,53 124,58 114,63\" fill=\"#facc15\"/>\n          <polygon points=\"164,34 188,48 188,76 164,90 140,76 140,48\" fill=\"#2563eb\" stroke=\"#93c5fd\" stroke-width=\"2.5\"/>\n          <text x=\"164\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">Mavi</text>\n          <text x=\"120\" y=\"112\" fill=\"#fde047\" font-size=\"9.5\" font-weight=\"bold\" text-anchor=\"middle\">Kombo Bitince Bayrak Kalkar, Yüzey Döner</text>\n        </svg>\n        <h4>3. Kombo Bayrak & Yüzey Dönüşümü</h4>\n        <p>2. yarıda rakip bölge alınınca yüzey hemen değişmez, bölgeye 3D bayrak dikilir. Komboyu Bitir deyince bayraklar kalkar ve yüzey kalıcı olarak renge döner; yanlışta bayraklar kalkar.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"68,32 86,44 68,56 50,44\" fill=\"#eab308\" stroke=\"#fef08a\" stroke-width=\"1.5\"/>\n          <polygon points=\"53,48 68,56 68,84 53,76\" fill=\"#fef08a\"/>\n          <polygon points=\"68,56 83,48 83,76 68,84\" fill=\"#ca8a04\"/>\n          <text x=\"152\" y=\"45\" fill=\"#fde047\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">Ana Kale (3/3)</text>\n          <text x=\"152\" y=\"63\" fill=\"#e2e8f0\" font-size=\"10\" text-anchor=\"middle\">3 Zor Soru \u2022 30 sn</text>\n          <text x=\"152\" y=\"81\" fill=\"#86efac\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">Düşerse 19 - 0 Zafer!</text>\n        </svg>\n        <h4>4. Ana Kale Kuşatması</h4>\n        <p>Rakip ana kalesine saldırıldığında 30 saniyelik 3 zor soru sorulur. 3 soruyu da bilirse tüm harita (19 - 0) kazanan oyuncuya geçer; tek yanlışta kuşatma bozulur.</p>\n      </div>\n    </div>\n    <div class=\"rules-credit-footer\">\n      <span class=\"credit-signature\">Mahmud Enes Zilifli tarafından.</span>\n    </div>\n  ";
   infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn\" onclick=\"closeInfoModal()\">Kapat</button>\n    </div>\n  ";
   infoModal.classList.add("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
 }
 function closeInfoModal() {
   infoModal.classList.remove("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
 }
 function confirmRestart() {
   infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#f87171;\">Yeni Oyun Başlatılsın mı?</h2>\n    <p style=\"line-height:1.55; color:#e2e8f0;\">\n      Mevcut oyundaki tüm ilerleme ve puanlar sıfırlanacak. Yeni bir oyun başlatmak istediğinize emin misiniz?\n    </p>\n  ";
-  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn secondary-btn\" onclick=\"closeInfoModal()\">Vazgeç</button>\n      <button class=\"continue-btn danger-btn\" onclick=\"initGame()\">Evet, Yeni Oyun</button>\n    </div>\n  ";
+  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn secondary-btn\" onclick=\"closeInfoModal()\">Vazgeç</button>\n      <button class=\"continue-btn danger-btn\" onclick=\"openNameScreen()\">Evet, Yeni Oyun</button>\n    </div>\n  ";
   infoModal.classList.add("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
 }
 startTurnBtn.addEventListener("click", startTurnPhase);
 endComboBtn.addEventListener("click", finishComboSafely);
 continueBtnEl.addEventListener("click", onContinueAfterAnswer);
 document.getElementById("rulesBtn").addEventListener("click", openRulesModal);
 document.getElementById("restartBtn").addEventListener("click", confirmRestart);
-initGame();</script>
+document.getElementById("menuStartBtn").addEventListener("click", openNameScreen);
+document.getElementById("menuHowBtn").addEventListener("click", function () {
+  openRulesModal();
+});
+document.getElementById("nameStartBtn").addEventListener("click", startGameWithNames);
+p1NameInputEl.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") startGameWithNames();
+});
+p2NameInputEl.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") startGameWithNames();
+});
+themeFabEl.addEventListener("click", function () {
+  themeMenuEl.classList.toggle("open");
+});
+(function () {
+  var btns = document.querySelectorAll("[data-theme-btn]");
+  for (var i = 0; i < btns.length; i++) {
+    (function (b) {
+      b.addEventListener("click", function () {
+        applyTheme(b.getAttribute("data-theme-btn"));
+        themeMenuEl.classList.remove("open");
+      });
+    })(btns[i]);
+  }
+})();
+loadTheme();
+initGame();
+openMainMenu();
+</script>
 </body>
 </html>
