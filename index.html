@@ -1,0 +1,3726 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>İnsanda Sinir Sistemi Bölge Oyunu</title>
+<style>
+  :root {
+    --bg-dark: #060a12;
+    --panel-bg: #0f172a;
+    --panel-border: #1e293b;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --p1-color: #3b82f6;
+    --p1-glow: rgba(59, 130, 246, 0.5);
+    --p2-color: #f97316;
+    --p2-glow: rgba(249, 115, 22, 0.5);
+    --valid-glow: #38bdf8;
+    --castle-gold: #facc15;
+    --success: #22c55e;
+    --danger: #ef4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 50% 15%, #16223b 0%, var(--bg-dark, #060a12) 80%);
+    color: var(--text-main, #f8fafc);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Arka Plan Filigran DNA Sarmalları (Harita ve yazıların arkasında, çok yavaş hareketli) */
+  #dnaBackgroundCanvas {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  header,
+  .status-banner,
+  main {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Üst Bilgi Paneli */
+  header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 24px;
+    background: rgba(15, 23, 42, 0.95);
+    border-bottom: 1px solid var(--panel-border, #1e293b);
+    backdrop-filter: blur(8px);
+    z-index: 10;
+  }
+
+  .player-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: #172033;
+    border: 2px solid transparent;
+    transition: all 0.25s ease;
+  }
+
+  .player-card.p1.active {
+    border-color: var(--p1-color, #3b82f6);
+    box-shadow: 0 0 22px var(--p1-glow, rgba(59, 130, 246, 0.5));
+    background: rgba(59, 130, 246, 0.16);
+  }
+
+  .player-card.p2.active {
+    border-color: var(--p2-color, #f97316);
+    box-shadow: 0 0 22px var(--p2-glow, rgba(249, 115, 22, 0.5));
+    background: rgba(249, 115, 22, 0.16);
+  }
+
+  .player-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .player-name {
+    font-size: 1.1rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .p1 .dot { background: var(--p1-color, #3b82f6); box-shadow: 0 0 10px var(--p1-color, #3b82f6); }
+  .p2 .dot { background: var(--p2-color, #f97316); box-shadow: 0 0 10px var(--p2-color, #f97316); }
+
+  .player-sub {
+    font-size: 0.82rem;
+    color: var(--text-muted, #94a3b8);
+    margin-top: 2px;
+  }
+
+  .score-badge {
+    font-size: 1.75rem;
+    font-weight: 900;
+    padding: 4px 16px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.38);
+  }
+
+  /* Orta Üst Okul Logosu ve Başlık */
+  .center-hud {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 394px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .brand-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .school-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2.5px solid #eab308;
+    box-shadow: 0 0 18px rgba(234, 179, 8, 0.5);
+    background: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .game-title-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  .turn-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 3px;
+  }
+
+  .turn-pill {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.88rem;
+  }
+
+  .phase-pill {
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+
+  .phase-pill.war-mode {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.45);
+  }
+
+  .hud-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .mini-btn {
+    background: #1f2937;
+    color: var(--text-main, #f8fafc);
+    border: 1px solid #374155;
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .mini-btn:hover { background: #374151; }
+
+  /* Durum Çubuğu */
+  .status-banner {
+    margin: 8px auto 2px;
+    max-width: 1340px;
+    width: calc(100% - 28px);
+    padding: 10px 20px;
+    border-radius: 12px;
+    background: rgba(30, 41, 59, 0.88);
+    border: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.98rem;
+  }
+
+  .combo-tag {
+    display: none;
+    background: rgba(250, 204, 21, 0.16);
+    border: 1px solid var(--castle-gold, #facc15);
+    color: #fef08a;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+
+  .combo-tag.active { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Kenarlara Doğru Genişletilmiş 3D Harita Alanı */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px 12px;
+  }
+
+  .map-wrapper {
+    width: 100%;
+    max-width: 1420px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  svg#hexMap {
+    display: block;
+    margin: 0 auto;
+    width: 100%;
+    max-height: 64vh;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 24px 35px rgba(0, 0, 0, 0.65));
+  }
+
+  .hex-group {
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .hex-group.selectable {
+    cursor: pointer;
+  }
+
+  .hex-group.selectable:hover {
+    transform: translateY(-7px) scale(1.03);
+  }
+
+  /* Ele geçirme 3D yükselme & parlama animasyonu */
+  @keyframes capturePop3D {
+    0% {
+      transform: translateY(0) scale(1);
+      filter: brightness(1);
+    }
+    35% {
+      transform: translateY(-20px) scale(1.12);
+      filter: brightness(1.6) drop-shadow(0 0 24px #ffffff);
+    }
+    70% {
+      transform: translateY(-6px) scale(1.04);
+      filter: brightness(1.2);
+    }
+    100% {
+      transform: translateY(0) scale(1);
+      filter: brightness(1);
+    }
+  }
+
+  .hex-group.just-captured {
+    animation: capturePop3D 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Seçilen bölgenin altın sarısı hafif ve yavaş yanıp sönmesi */
+  @keyframes goldSoftBlink {
+    0%, 100% {
+      stroke: #facc15;
+      stroke-width: 5;
+      filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.35)) brightness(1);
+    }
+    50% {
+      stroke: #fef08a;
+      stroke-width: 7;
+      filter: drop-shadow(0 0 22px rgba(250, 204, 21, 0.9)) brightness(1.25);
+    }
+  }
+
+  .hex-top.pending-gold {
+    animation: goldSoftBlink 1.35s ease-in-out infinite;
+  }
+
+  /* Bayrak Dikilme Animasyonu */
+  @keyframes flagPlantAnim {
+    0% {
+      transform: translateY(-48px) scale(0.4);
+      opacity: 0;
+    }
+    55% {
+      transform: translateY(4px) scale(1.25);
+      opacity: 1;
+    }
+    78% {
+      transform: translateY(-5px) scale(0.95);
+    }
+    100% {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+  }
+
+  .flag-planted-anim {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: flagPlantAnim 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Bayrak Kalkma Animasyonu */
+  @keyframes flagLiftAnim {
+    0% {
+      transform: translateY(0) scale(1) rotate(0deg);
+      opacity: 1;
+    }
+    45% {
+      transform: translateY(-22px) scale(1.12) rotate(-8deg);
+      opacity: 0.85;
+    }
+    100% {
+      transform: translateY(-54px) scale(0.45) rotate(10deg);
+      opacity: 0;
+    }
+  }
+
+  .flag-lifted-anim {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: flagLiftAnim 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .hex-top {
+    stroke-width: 3;
+    transition: fill 0.45s ease, stroke 0.35s ease, filter 0.35s ease;
+  }
+
+  .hex-side {
+    transition: fill 0.45s ease;
+  }
+
+  .hex-bevel {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.22);
+    stroke-width: 1.5;
+    pointer-events: none;
+  }
+
+  .hex-top.selectable.p1-select {
+    stroke: #60a5fa;
+    stroke-width: 4.5;
+    filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.85));
+  }
+
+  .hex-top.selectable.p2-select {
+    stroke: #fb923c;
+    stroke-width: 4.5;
+    filter: drop-shadow(0 0 12px rgba(249, 115, 22, 0.85));
+  }
+
+  .hex-top.castle-target.selectable {
+    stroke: var(--castle-gold, #facc15);
+    stroke-width: 5.5;
+    filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.95));
+  }
+
+  .hex-top.combo-risk {
+    stroke-dasharray: 9 5;
+    stroke: var(--castle-gold, #facc15);
+    stroke-width: 4;
+  }
+
+  .hex-label {
+    fill: #ffffff;
+    font-size: 14px;
+    font-weight: 800;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.78);
+  }
+
+  /* Harita Altı Kontrol Paneli */
+  .bottom-controls {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+  }
+
+  .primary-action-btn {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 30px;
+    font-size: 1.12rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+    transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s, background 0.25s ease;
+  }
+
+  .primary-action-btn.p1-turn {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.5);
+  }
+
+  .primary-action-btn.p2-turn {
+    background: linear-gradient(135deg, #f97316, #c2410c);
+    box-shadow: 0 8px 24px rgba(249, 115, 22, 0.5);
+  }
+
+  .primary-action-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+
+  .primary-action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .end-combo-btn {
+    display: none;
+    background: linear-gradient(135deg, #d97706, #b45309);
+    color: #fff;
+    border: 2px solid #fbbf24;
+    border-radius: 14px;
+    padding: 12px 24px;
+    font-size: 1.02rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(217, 119, 6, 0.45);
+  }
+
+  .end-combo-btn.visible { display: inline-block; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 8px;
+    font-size: 0.84rem;
+    color: var(--text-muted, #94a3b8);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    display: inline-block;
+  }
+
+  /* Soru ve Bilgi Modali */
+  .modal-backdrop {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    background: rgba(3, 7, 18, 0.86);
+    backdrop-filter: blur(7px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    position: relative;
+    width: 100%;
+    max-width: 840px;
+    background: var(--panel-bg, #0f172a);
+    border: 1px solid #334155;
+    border-radius: 22px;
+    padding: 24px 28px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .modal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .target-badge {
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    background: #1e293b;
+    border: 1px solid #475569;
+  }
+
+  .target-badge.siege {
+    background: rgba(250, 204, 21, 0.16);
+    border-color: var(--castle-gold, #facc15);
+    color: #fde047;
+  }
+
+  .timer-box {
+    font-size: 1.4rem;
+    font-weight: 900;
+    padding: 6px 18px;
+    border-radius: 12px;
+    background: #1e293b;
+    border: 2px solid #38bdf8;
+    color: #7dd3fc;
+    min-width: 88px;
+    text-align: center;
+  }
+
+  .timer-box.urgent {
+    border-color: var(--danger, #ef4444);
+    color: #fca5a5;
+    animation: pulse 0.8s infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.06); }
+  }
+
+  .siege-progress {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(250, 204, 21, 0.08);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .siege-progress.active { display: flex; }
+
+  .shield-slot {
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: #1e293b;
+    border: 1px solid #475569;
+  }
+
+  .shield-slot.cleared {
+    background: rgba(34, 197, 94, 0.25);
+    border-color: var(--success, #22c55e);
+    color: #86efac;
+  }
+
+  .question-text {
+    font-size: 1.32rem;
+    font-weight: 700;
+    line-height: 1.48;
+    margin: 10px 0 20px;
+    color: #f8fafc;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 680px) {
+    .options-grid { grid-template-columns: 1fr; }
+    header { grid-template-columns: 1fr; text-align: center; }
+    .brand-header { justify-content: center; }
+  }
+
+  .option-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: #192336;
+    border: 2px solid #2e3d59;
+    color: var(--text-main, #f8fafc);
+    font-size: 1.06rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: #38bdf8;
+    background: #202e47;
+    transform: translateY(-1px);
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  .option-btn.correct {
+    background: rgba(34, 197, 94, 0.26);
+    border-color: var(--success, #22c55e);
+    color: #dcfce7;
+    box-shadow: 0 0 18px rgba(34, 197, 94, 0.35);
+  }
+
+  .option-btn.wrong {
+    background: rgba(239, 68, 68, 0.24);
+    border-color: var(--danger, #ef4444);
+    color: #fee2e2;
+  }
+
+  /* Doğru Cevap Büyük Onay İşareti */
+  .correct-stamp {
+    display: none;
+    margin-top: 18px;
+    padding: 14px 20px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(22, 163, 74, 0.16));
+    border: 2px solid var(--success, #22c55e);
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    animation: stampPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .correct-stamp.visible {
+    display: flex;
+  }
+
+  @keyframes stampPop {
+    0% { transform: scale(0.75); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .check-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--success, #22c55e);
+    color: #052e16;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    font-weight: 900;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.65);
+  }
+
+  .correct-stamp-text {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #bbf7d0;
+  }
+
+  /* Alt Açıklama Alanı */
+  .explanation-box {
+    display: none;
+    margin-top: 20px;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.55);
+  }
+
+  .explanation-box.visible { display: block; }
+
+  .explanation-title {
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: #fca5a5;
+    margin-bottom: 6px;
+  }
+
+  .explanation-body {
+    font-size: 0.98rem;
+    line-height: 1.5;
+    color: #e2e8f0;
+  }
+
+  .modal-footer {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .continue-btn {
+    background: var(--success, #22c55e);
+    color: #052e16;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 24px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .continue-btn.secondary-btn {
+    background: #334155;
+    color: #f8fafc;
+  }
+
+  .continue-btn.danger-btn {
+    background: var(--danger, #ef4444);
+    color: #ffffff;
+  }
+
+  /* Görselli Kurallar Kartları (Soldan Sağa Tek Satırda) */
+  .visual-rules-grid {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 14px;
+    margin-top: 14px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .rule-card {
+    flex: 1 0 265px;
+    min-width: 265px;
+    background: #162033;
+    border: 1px solid #2e3d59;
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .rule-card svg {
+    width: 100%;
+    height: 146px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: #0b1120;
+    border: 1px solid #1e293b;
+  }
+
+  .rule-card h4 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    color: #38bdf8;
+  }
+
+  .rule-card p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+
+  .rules-credit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #1e293b;
+  }
+
+  .credit-signature {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  /* Oyun Sonu Ekranı */
+  .end-modal-content {
+    text-align: center;
+    padding: 12px 8px;
+  }
+
+  .winner-trophy {
+    font-size: 3.4rem;
+    margin-bottom: 8px;
+  }
+
+  .winner-title {
+    font-size: 2rem;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+
+  .final-scores {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 20px 0;
+  }
+
+  .final-box {
+    padding: 14px 24px;
+    border-radius: 14px;
+    background: #172033;
+    border: 2px solid #334155;
+    min-width: 150px;
+  }
+
+  /* --- Dokunmatik ve iPad uyumluluğu (sonradan eklendi) --- */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { overflow-x: hidden; }
+  @supports (min-height: 100dvh) {
+    body { min-height: 100dvh; }
+  }
+  .option-btn { min-height: 56px; touch-action: manipulation; }
+  button, .hex-group.selectable { touch-action: manipulation; }
+  @media (hover: none) and (pointer: coarse) {
+    .option-btn { padding: 20px 22px; font-size: 1.14rem; }
+    .option-btn:hover:not(:disabled) { transform: none; }
+    .hex-group.selectable:hover { transform: none; }
+    #hexMap { max-height: 58vh; }
+    header { row-gap: 10px; }
+  }
+  @media (hover: none) {
+    .option-btn:hover:not(:disabled) { border-color: #2e3d59; background: #192336; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="dnaBackgroundCanvas" aria-hidden="true"></canvas>
+
+<header>
+  <div class="player-card p1 active" id="p1Card">
+    <div class="player-info">
+      <div class="player-name"><span class="dot"></span> 1. Oyuncu (Mavi)</div>
+      <div class="player-sub">Ana Kale: Sol Uç (3D Kule)</div>
+    </div>
+    <div class="score-badge" id="p1Score">1</div>
+  </div>
+
+  <div class="center-hud">
+    <div class="brand-header">
+      <div class="game-title-wrap">
+        <div class="turn-row">
+          <div class="turn-pill" id="turnCounter">1. Yarı Tur: 1 / 8</div>
+          <div class="phase-pill" id="phasePill">1. Yarı: Tarafsız (17 kaldı)</div>
+        </div>
+        <div class="hud-actions">
+          <button class="mini-btn" id="rulesBtn">Kurallar</button>
+          <button class="mini-btn" id="restartBtn">Yeni Oyun</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="player-card p2" id="p2Card">
+    <div class="player-info">
+      <div class="player-name"><span class="dot"></span> 2. Oyuncu (Turuncu)</div>
+      <div class="player-sub">Ana Kale: Sağ Uç (3D Kule)</div>
+    </div>
+    <div class="score-badge" id="p2Score">1</div>
+  </div>
+</header>
+
+<div class="status-banner">
+  <div id="statusText">Hazırlık aşaması: Stratejinizi belirleyin ve alttaki butona basın.</div>
+  <div class="combo-tag" id="comboBadge">⚡ KOMBO AKTİF: <span id="comboCount">0</span> Rakip Bölge Riskte</div>
+</div>
+
+<main>
+  <div class="map-wrapper">
+    <!-- Kenarlara Doğru Genişletilmiş 3D İzometrik Harita SVG -->
+    <svg id="hexMap" viewBox="-560 -275 1120 565" aria-label="3 Boyutlu Altıgen Bölge Haritası">
+      <defs>
+        <linearGradient id="gradP1Top" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#60a5fa" />
+          <stop offset="55%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#1d4ed8" />
+        </linearGradient>
+        <linearGradient id="gradP2Top" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fb923c" />
+          <stop offset="55%" stop-color="#ea580c" />
+          <stop offset="100%" stop-color="#c2410c" />
+        </linearGradient>
+        <linearGradient id="gradNeutralTop" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#475569" />
+          <stop offset="60%" stop-color="#334155" />
+          <stop offset="100%" stop-color="#1e293b" />
+        </linearGradient>
+        <linearGradient id="gradGoldTower" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#fef08a" />
+          <stop offset="50%" stop-color="#eab308" />
+          <stop offset="100%" stop-color="#a16207" />
+        </linearGradient>
+      </defs>
+      <g id="mapLayer"></g>
+    </svg>
+  </div>
+
+  <div class="bottom-controls">
+    <button class="primary-action-btn" id="startTurnBtn">Tura Başla</button>
+    <button class="end-combo-btn" id="endComboBtn">Komboyu Bitir ve Sırayı Devret</button>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="swatch" style="background: #2563eb; border: 2px solid #93c5fd;"></span> 1. Oyuncu</div>
+    <div class="legend-item"><span class="swatch" style="background: #ea580c; border: 2px solid #fdba74;"></span> 2. Oyuncu</div>
+    <div class="legend-item"><span class="swatch" style="background: #334155; border: 2px solid #64748b;"></span> Tarafsız (Önce Alınır)</div>
+    <div class="legend-item"><span class="swatch" style="background: transparent; border: 2px solid var(--valid-glow, #38bdf8);"></span> Seçilebilir Komşu</div>
+    <div class="legend-item"><span class="swatch" style="background: transparent; border: 2px dashed var(--castle-gold, #facc15);"></span> Bayraklı Kombo Bölgesi (Yüzey Henüz Dönüşmedi)</div>
+  </div>
+</main>
+
+<!-- Soru Modalı -->
+<div class="modal-backdrop" id="questionModal">
+  <div class="modal-box">
+    <div class="modal-top">
+      <div class="target-badge" id="targetBadge">Bölge Saldırısı</div>
+      <div class="timer-box" id="timerBox">20s</div>
+    </div>
+
+    <div class="siege-progress" id="siegeProgress">
+      <span>Ana Kale Kuşatması:</span>
+      <span class="shield-slot" id="shield1">1. Soru</span>
+      <span class="shield-slot" id="shield2">2. Soru</span>
+      <span class="shield-slot" id="shield3">3. Soru</span>
+    </div>
+
+    <div class="question-text" id="questionText"></div>
+
+    <div class="options-grid" id="optionsGrid"></div>
+
+    <!-- Doğru Cevap Büyük Onay İşareti (Otomatik kapanmaz, kapatma tuşuna basılır) -->
+    <div class="correct-stamp" id="correctStamp">
+      <div class="check-circle">✓</div>
+      <div class="correct-stamp-text" id="correctStampText">Doğru Cevap!</div>
+    </div>
+
+    <!-- Yanlış Cevap Açıklaması -->
+    <div class="explanation-box" id="explanationBox">
+      <div class="explanation-title" id="explanationTitle">Neden Yanlış?</div>
+      <div class="explanation-body" id="explanationBody"></div>
+    </div>
+
+    <div class="modal-footer" id="modalFooter" style="display: none;">
+      <button class="continue-btn" id="continueBtn">Kapat ve Devam Et</button>
+    </div>
+  </div>
+</div>
+
+<!-- Oyun Sonu / Görselli Kurallar / Onay Modalı -->
+<div class="modal-backdrop" id="infoModal">
+  <div class="modal-box" style="max-width: 1180px;">
+    <div id="infoModalContent"></div>
+    <div id="infoModalFooter"></div>
+  </div>
+</div>
+
+<script>
+var SVG_NS = "http://" + "www.w3.org/2000/svg";
+
+/* === ES5 Uyumluluk Katmanı (eski tarayıcılar / akıllı tahtalar için) === */
+(function () {
+  // Set
+  if (typeof window.Set === "undefined") {
+    window.Set = function (iterable) {
+      this._items = [];
+      if (iterable) { for (var i = 0; i < iterable.length; i++) this.add(iterable[i]); }
+    };
+    window.Set.prototype.add = function (v) { if (!this.has(v)) this._items.push(v); return this; };
+    window.Set.prototype.has = function (v) { return this._items.indexOf(v) !== -1; };
+    window.Set.prototype["delete"] = function (v) { var i = this._items.indexOf(v); if (i !== -1) { this._items.splice(i, 1); return true; } return false; };
+    window.Set.prototype.forEach = function (cb) { for (var i = 0; i < this._items.length; i++) cb(this._items[i], this._items[i], this); };
+    window.Set.prototype.values = function () { return this._items.slice(); };
+    Object.defineProperty(window.Set.prototype, "size", { get: function () { return this._items.length; } });
+  }
+  // Object.values
+  if (typeof Object.values !== "function") {
+    Object.values = function (o) { var r = []; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) r.push(o[k]); return r; };
+  }
+  // Array.prototype.includes
+  if (!Array.prototype.includes) {
+    Array.prototype.includes = function (v) { return this.indexOf(v) !== -1; };
+  }
+  // Array.prototype.findIndex
+  if (!Array.prototype.findIndex) {
+    Array.prototype.findIndex = function (cb) { for (var i = 0; i < this.length; i++) if (cb(this[i], i, this)) return i; return -1; };
+  }
+  // classList.toggle(name, force)
+  if (typeof document !== "undefined" && document.createElement) {
+    var testEl = document.createElement("div");
+    if (testEl.classList && testEl.classList.toggle) {
+      try {
+        testEl.classList.toggle("x", true);
+        if (!testEl.classList.contains("x")) throw new Error("force yok");
+      } catch (e) {
+        if (typeof DOMTokenList !== "undefined") {
+          var origToggle = DOMTokenList.prototype.toggle;
+          DOMTokenList.prototype.toggle = function (name, force) {
+            if (arguments.length === 1) return origToggle.call(this, name);
+            if (force) { this.add(name); return true; }
+            this.remove(name); return false;
+          };
+        }
+      }
+    }
+  }
+  // requestAnimationFrame
+  if (typeof window.requestAnimationFrame !== "function") {
+    window.requestAnimationFrame = window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame ||
+      function (cb) { return window.setTimeout(function () { cb(new Date().getTime()); }, 16); };
+    window.cancelAnimationFrame = window.cancelAnimationFrame || function (id) { clearTimeout(id); };
+  }
+})();
+
+(function initDnaBackground() {
+  var canvas = document.getElementById("dnaBackgroundCanvas");
+  if (!canvas)
+    return;
+  var ctx = canvas.getContext("2d");
+  var width = 0;
+  var height = 0;
+  var helices = [];
+  function seededRandom(seed) {
+    var x = Math.sin(seed * 9301 + 49297) * 233280;
+    return x - Math.floor(x);
+  }
+  function createHelices() {
+    helices = [];
+    var area = width * height;
+    var targetCount = Math.max(8, Math.min(20, Math.round(area / 95000)));
+    var gridCols = Math.ceil(Math.sqrt(targetCount * (width / Math.max(1, height))));
+    var gridRows = Math.ceil(targetCount / Math.max(1, gridCols));
+    var cellW = width / gridCols;
+    var cellH = height / gridRows;
+    var idx = 0;
+    for (var r = 0; r < gridRows && idx < targetCount; r++) {
+      for (var c = 0; c < gridCols && idx < targetCount; c++) {
+        var s1 = seededRandom(idx * 17 + 1);
+        var s2 = seededRandom(idx * 31 + 7);
+        var s3 = seededRandom(idx * 47 + 13);
+        var s4 = seededRandom(idx * 61 + 19);
+        var s5 = seededRandom(idx * 73 + 23);
+        var s6 = seededRandom(idx * 89 + 29);
+        var jitterX = (s1 - 0.5) * cellW * 0.45;
+        var jitterY = (s2 - 0.5) * cellH * 0.45;
+        var x = (c + 0.5) * cellW + jitterX;
+        var y = (r + 0.5) * cellH + jitterY;
+        var angle = s3 * Math.PI * 2;
+        var speed = 0.08 + s4 * 0.11;
+        var vx = Math.cos(angle) * speed;
+        var vy = Math.sin(angle) * speed;
+        var length = 135 + s5 * 110;
+        var amplitude = 13 + s6 * 8;
+        var wavelength = 46 + s1 * 18;
+        var phase = s2 * Math.PI * 2;
+        var driftPhaseSpeed = 0.004 + s3 * 0.005;
+        var baseOpacity = 0.055 + s4 * 0.045;
+        helices.push({
+          x,
+          y,
+          vx,
+          vy,
+          angle,
+          length,
+          amplitude,
+          wavelength,
+          phase,
+          driftPhaseSpeed,
+          baseOpacity
+        });
+        idx++;
+      }
+    }
+  }
+  function resizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    createHelices();
+  }
+  function drawSingleHelix(h) {
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.rotate(h.angle);
+    var halfLen = h.length / 2;
+    var steps = Math.max(24, Math.floor(h.length / 5));
+    for (var i = 1; i < steps; i++) {
+      var t = i / steps;
+      var sx = -halfLen + t * h.length;
+      var theta = sx / h.wavelength * Math.PI * 2 + h.phase;
+      var y1 = Math.sin(theta) * h.amplitude;
+      var y2 = Math.sin(theta + Math.PI) * h.amplitude;
+      ctx.beginPath();
+      ctx.moveTo(sx, y1);
+      ctx.lineTo(sx, y2);
+      ctx.strokeStyle = "rgba(125, 211, 252, " + (h.baseOpacity * 0.65).toFixed(4) + ")";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps;
+      var sx = -halfLen + t * h.length;
+      var sy = Math.sin(sx / h.wavelength * Math.PI * 2 + h.phase) * h.amplitude;
+      if (i === 0)
+        ctx.moveTo(sx, sy);
+      else
+        ctx.lineTo(sx, sy);
+    }
+    ctx.strokeStyle = "rgba(96, 165, 250, " + h.baseOpacity.toFixed(4) + ")";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.beginPath();
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps;
+      var sx = -halfLen + t * h.length;
+      var sy = Math.sin(sx / h.wavelength * Math.PI * 2 + h.phase + Math.PI) * h.amplitude;
+      if (i === 0)
+        ctx.moveTo(sx, sy);
+      else
+        ctx.lineTo(sx, sy);
+    }
+    ctx.strokeStyle = "rgba(148, 163, 184, " + (h.baseOpacity * 0.92).toFixed(4) + ")";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+  function stepAnimation() {
+    ctx.clearRect(0, 0, width, height);
+    var margin = 150;
+    for (var i = 0; i < helices.length; i++) {
+      var h = helices[i];
+      h.x += h.vx;
+      h.y += h.vy;
+      h.phase += h.driftPhaseSpeed;
+      if (h.x < -margin)
+        h.x = width + margin;
+      if (h.x > width + margin)
+        h.x = -margin;
+      if (h.y < -margin)
+        h.y = height + margin;
+      if (h.y > height + margin)
+        h.y = -margin;
+      drawSingleHelix(h);
+    }
+    requestAnimationFrame(stepAnimation);
+  }
+  resizeCanvas();
+  window.addEventListener("resize", resizeCanvas);
+  requestAnimationFrame(stepAnimation);
+}());
+var HEX_LAYOUT = [
+  {
+    id: 0,
+    q: 0,
+    r: -2,
+    label: "B1"
+  },
+  {
+    id: 1,
+    q: 1,
+    r: -2,
+    label: "B2"
+  },
+  {
+    id: 2,
+    q: 2,
+    r: -2,
+    label: "B3"
+  },
+  {
+    id: 3,
+    q: -1,
+    r: -1,
+    label: "B4"
+  },
+  {
+    id: 4,
+    q: 0,
+    r: -1,
+    label: "B5"
+  },
+  {
+    id: 5,
+    q: 1,
+    r: -1,
+    label: "B6"
+  },
+  {
+    id: 6,
+    q: 2,
+    r: -1,
+    label: "B7"
+  },
+  {
+    id: 7,
+    q: -2,
+    r: 0,
+    label: "K1",
+    castleOf: 1
+  },
+  {
+    id: 8,
+    q: -1,
+    r: 0,
+    label: "B8"
+  },
+  {
+    id: 9,
+    q: 0,
+    r: 0,
+    label: "B9"
+  },
+  {
+    id: 10,
+    q: 1,
+    r: 0,
+    label: "B10"
+  },
+  {
+    id: 11,
+    q: 2,
+    r: 0,
+    label: "K2",
+    castleOf: 2
+  },
+  {
+    id: 12,
+    q: -2,
+    r: 1,
+    label: "B11"
+  },
+  {
+    id: 13,
+    q: -1,
+    r: 1,
+    label: "B12"
+  },
+  {
+    id: 14,
+    q: 0,
+    r: 1,
+    label: "B13"
+  },
+  {
+    id: 15,
+    q: 1,
+    r: 1,
+    label: "B14"
+  },
+  {
+    id: 16,
+    q: -2,
+    r: 2,
+    label: "B15"
+  },
+  {
+    id: 17,
+    q: -1,
+    r: 2,
+    label: "B16"
+  },
+  {
+    id: 18,
+    q: 0,
+    r: 2,
+    label: "B17"
+  }
+];
+var HEX_SIZE = 78;
+var HEX_DEPTH = 18;
+var X_STRETCH = 1.24;
+var Y_SQUASH = 0.82;
+function axialDistance(a, b) {
+  return (Math.abs(a.q - b.q) + Math.abs(a.q + a.r - b.q - b.r) + Math.abs(a.r - b.r)) / 2;
+}
+function axialToPixel(q, r) {
+  var x = HEX_SIZE * Math.sqrt(3) * (q + r / 2) * X_STRETCH;
+  var y = HEX_SIZE * 1.5 * r * Y_SQUASH;
+  return ({
+    x,
+    y
+  });
+}
+function getHexVertices(cx, cy, size) {
+  var verts = [];
+  for (var i = 0; i < 6; i++) {
+    var angle = Math.PI / 180 * (60 * i - 30);
+    var px = cx + size * Math.cos(angle) * X_STRETCH;
+    var py = cy + size * Math.sin(angle) * Y_SQUASH;
+    verts.push({
+      x: px,
+      y: py
+    });
+  }
+  return verts;
+}
+function vertsToPoints(verts) {
+  return (verts.map(function (v) {
+    return v.x.toFixed(1) + "," + v.y.toFixed(1);
+  }).join(" "));
+}
+var NORMAL_QUESTIONS = [
+  {
+    q: "İnsan sinir sistemi temel olarak hangi iki bölümden oluşur?",
+    opts: [
+      "Beyin ve omurilik",
+      "Merkezî sinir sistemi ve çevresel sinir sistemi",
+      "Duyu sistemi ve refleks sistemi",
+      "Somatik sinir sistemi ve otonom sinir sistemi"
+    ],
+    ans: 1,
+    exp: "İnsan sinir sistemi merkezî sinir sistemi ve çevresel sinir sistemi olmak üzere iki temel bölümden oluşur."
+  },
+  {
+    q: "Merkezî sinir sistemini oluşturan yapılar hangileridir?",
+    opts: [
+      "Beyin ve omurilik",
+      "Beyin ve çevresel sinirler",
+      "Omurilik ve duyu organları",
+      "Beyincik ve çevresel sinirler"
+    ],
+    ans: 0,
+    exp: "Merkezî sinir sistemi beyin ve omurilikten oluşur."
+  },
+  {
+    q: "Çevresel sinir sisteminin temel görevi aşağıdakilerden hangisidir?",
+    opts: [
+      "Öğrenilen bilgileri depolamak",
+      "Vücut sıcaklığını düzenlemek",
+      "Merkezî sinir sistemi ile vücut arasında iletişim sağlamak",
+      "Reflekslerin tamamını kontrol etmek"
+    ],
+    ans: 2,
+    exp: "Çevresel sinir sistemi merkezî sinir sistemi ile vücut arasında iletişim sağlar."
+  },
+  {
+    q: "İşlevlerine göre nöronlar hangi gruplara ayrılır?",
+    opts: [
+      "Dendrit, akson ve hücre gövdesi",
+      "Miyelinli, miyelinsiz ve ara nöron",
+      "Duyu, somatik ve motor nöron",
+      "Duyu, ara ve motor nöron"
+    ],
+    ans: 3,
+    exp: "İşlevlerine göre nöronlar duyu, ara ve motor nöron olarak gruplandırılır."
+  },
+  {
+    q: "Duyu nöronlarının temel görevi nedir?",
+    opts: [
+      "Merkezî sinir sisteminden tepki organlarına uyartı taşımak",
+      "Uyaranlara ait bilgileri merkezî sinir sistemine iletmek",
+      "Kasların kasılmasını doğrudan sağlamak",
+      "Hormonların salgılanmasını gerçekleştirmek"
+    ],
+    ans: 1,
+    exp: "Duyu nöronları uyaranlara ait bilgileri merkezî sinir sistemine iletir."
+  },
+  {
+    q: "Duyu nöronları aşağıdaki uyaranlardan hangisini merkezî sinir sistemine iletebilir?",
+    opts: [
+      "Yalnızca dış ortamdan gelen ışık ve ses uyaranlarını",
+      "Yalnızca iç organlardan gelen uyaranları",
+      "Hem iç hem dış ortamdan gelen uyaranları",
+      "Yalnızca kaslardan gelen mekanik uyaranları"
+    ],
+    ans: 2,
+    exp: "Duyu nöronları hem iç hem dış ortamdan gelen uyaranları merkezî sinir sistemine iletebilir."
+  },
+  {
+    q: "Aşağıdakilerden hangisi iç ortamdan gelen ve duyu nöronları tarafından taşınabilen bir uyaran değildir?",
+    opts: [
+      "Kandaki CO\u2082 düzeyi",
+      "Kan basıncı",
+      "Kaslardan gelen gerilmeler",
+      "Dış ortamdan gelen ışık"
+    ],
+    ans: 3,
+    exp: "Dış ortamdan gelen ışık dış ortama ait bir uyarandır."
+  },
+  {
+    q: "Duyu nöronlarının dendritleri hangi yapılarla bağlantı kurar?",
+    opts: [
+      "Reseptörler",
+      "Efektör organlar",
+      "Salgı bezleri",
+      "Kas lifleri"
+    ],
+    ans: 0,
+    exp: "Duyu nöronlarının dendritleri reseptörlerle bağlantı kurar."
+  },
+  {
+    q: "Duyu nöronlarının aksonları temel olarak hangi yapılarla bağlantı kurar?",
+    opts: [
+      "Yalnızca reseptörlerle",
+      "Diğer nöronlarla",
+      "Kemik dokuyla",
+      "Kas hücrelerinin çekirdekleriyle"
+    ],
+    ans: 1,
+    exp: "Duyu nöronlarının aksonları diğer nöronlarla bağlantı kurar."
+  },
+  {
+    q: "Merkezî sinir sisteminin büyük bir kısmını oluşturan nöron çeşidi hangisidir?",
+    opts: [
+      "Duyu nöronu",
+      "Motor nöron",
+      "Ara nöron",
+      "Reseptör hücresi"
+    ],
+    ans: 2,
+    exp: "Ara nöronlar merkezî sinir sisteminin büyük bir kısmını oluşturur."
+  },
+  {
+    q: "Ara nöronlar çoğunlukla nerede bulunur?",
+    opts: [
+      "Duyu organlarında",
+      "İskelet kaslarında",
+      "İç salgı bezlerinde",
+      "Beyin ve omurilikte"
+    ],
+    ans: 3,
+    exp: "Ara nöronlar çoğunlukla beyin ve omurilikte bulunur."
+  },
+  {
+    q: "Ara nöronların temel işlevi aşağıdakilerden hangisidir?",
+    opts: [
+      "Duyusal ve motor nöronlar arasında bağlantı kurarak bilgiyi işlemek",
+      "Dış ortamdan gelen bütün uyaranları doğrudan algılamak",
+      "Kaslara doğrudan mekanik destek sağlamak",
+      "Reseptörlerden gelen uyaranları efektör organlara değerlendirmeden aktarmak"
+    ],
+    ans: 0,
+    exp: "Ara nöronlar duyusal ve motor nöronlar arasında bağlantı kurarak bilgiyi işler."
+  },
+  {
+    q: "Ara nöronlarda gerçekleşen temel faaliyetlerden biri hangisidir?",
+    opts: [
+      "Kanın süzülmesi",
+      "Düşünme ve karar verme",
+      "Kas liflerinin oluşumu",
+      "Hormonların depolanması"
+    ],
+    ans: 1,
+    exp: "Düşünme ve karar verme gibi süreçler ara nöronların işlevleriyle ilişkilidir."
+  },
+  {
+    q: "Ara nöronlar genellikle kaç dendrite ve kaç aksona sahiptir?",
+    opts: [
+      "Bir dendrit ve çok sayıda akson",
+      "İki dendrit ve iki akson",
+      "Çok sayıda dendrit ve genellikle bir akson",
+      "Dendrit bulunmaz, yalnızca akson bulunur"
+    ],
+    ans: 2,
+    exp: "Ara nöronlar çok sayıda dendrite ve genellikle bir aksona sahiptir."
+  },
+  {
+    q: "Motor nöronların temel görevi nedir?",
+    opts: [
+      "Dış ortamdan gelen uyaranları reseptörlerle algılamak",
+      "Duyusal bilgileri yorumlamak",
+      "Uyartıları duyu organlarına taşımak",
+      "Merkezî sinir sisteminde oluşan tepkiyi ilgili organa iletmek"
+    ],
+    ans: 3,
+    exp: "Motor nöronlar merkezî sinir sisteminde oluşan tepkiyi ilgili organa iletir."
+  },
+  {
+    q: "Motor nöronların dendritleri hangi hücrelerle bağlantı kurar?",
+    opts: [
+      "Ara nöronlarla",
+      "Reseptörlerle",
+      "Kemik hücreleriyle",
+      "Alyuvarlarla"
+    ],
+    ans: 0,
+    exp: "Motor nöronların dendritleri ara nöronlarla bağlantı kurar."
+  },
+  {
+    q: "Motor nöronların aksonları hangi yapılarla bağlantılıdır?",
+    opts: [
+      "Yalnızca duyu organlarıyla",
+      "Tepki organlarıyla",
+      "Yalnızca ara nöronların dendritleriyle",
+      "Beyin zarlarıyla"
+    ],
+    ans: 1,
+    exp: "Motor nöronların aksonları kas ve salgı bezleri gibi tepki organlarıyla bağlantılıdır."
+  },
+  {
+    q: "Beyin ve omurilikte oluşan tepkinin gözlendiği kas veya salgı bezi gibi organlara ne ad verilir?",
+    opts: [
+      "Reseptör",
+      "Ara nöron",
+      "Efektör organ",
+      "Duyu merkezi"
+    ],
+    ans: 2,
+    exp: "Tepkinin gözlendiği kas veya salgı bezi gibi organlara efektör organ denir."
+  },
+  {
+    q: "Efektör organlarda aşağıdaki olaylardan hangisi gerçekleşebilir?",
+    opts: [
+      "Uyaranın ilk kez reseptör tarafından algılanması",
+      "Duyusal girdinin yorumlanması",
+      "Sinir hücrelerinin sınıflandırılması",
+      "Kas kasılması ve gevşemesi"
+    ],
+    ans: 3,
+    exp: "Efektör organlarda kas kasılması ve gevşemesi veya salgı yapılması gibi tepkiler gerçekleşir."
+  },
+  {
+    q: "Sinir sisteminde uyartıların algılanması, değerlendirilmesi ve tepkiye dönüştürülmesinde görev alan temel hücreler hangileridir?",
+    opts: [
+      "Nöronlar",
+      "Alyuvarlar",
+      "Trombositler",
+      "Kemik hücreleri"
+    ],
+    ans: 0,
+    exp: "Sinir sisteminde bu görevleri nöronlar yürütür."
+  },
+  {
+    q: "Refleks nedir?",
+    opts: [
+      "Öğrenme sonucunda oluşan bilinçli davranış",
+      "Yalnızca beyin kabuğunda gerçekleşen faaliyet",
+      "Belirli uyaranlara karşı oluşan otomatik ve hızlı tepki",
+      "İç salgı bezlerinin hormon üretmesi"
+    ],
+    ans: 2,
+    exp: "Refleks, belirli uyaranlara karşı oluşan otomatik ve hızlı tepkidir."
+  },
+  {
+    q: "Uyaranın vücutta izlediği sinirsel ileti yoluna ne ad verilir?",
+    opts: [
+      "Sinaps",
+      "Refleks yayı",
+      "Sinir ağı",
+      "Motor yol"
+    ],
+    ans: 1,
+    exp: "Uyaranın vücutta izlediği sinirsel ileti yoluna refleks yayı denir."
+  },
+  {
+    q: "Refleks yayında uyaranı ilk algılayan nöron hangisidir?",
+    opts: [
+      "Duyu nöronu",
+      "Motor nöron",
+      "Ara nöron",
+      "Somatik nöron"
+    ],
+    ans: 0,
+    exp: "Refleks yayında uyaranı reseptör aracılığıyla alıp ileten duyu nöronudur."
+  },
+  {
+    q: "Refleks yayında duyu nöronundan gelen bilgi hangi nöronda değerlendirilir?",
+    opts: [
+      "Motor nöron",
+      "Duyu nöronu",
+      "Reseptör",
+      "Ara nöron"
+    ],
+    ans: 3,
+    exp: "Duyu nöronundan gelen bilgi ara nöronda değerlendirilir."
+  },
+  {
+    q: "Refleks yayında ara nörondan aldığı yanıtı hedef organa ileten nöron hangisidir?",
+    opts: [
+      "Duyu nöronu",
+      "Ara nöron",
+      "Motor nöron",
+      "Reseptör"
+    ],
+    ans: 2,
+    exp: "Ara nörondan aldığı yanıtı hedef organa motor nöron iletir."
+  },
+  {
+    q: "Aşağıdaki sıralamalardan hangisi refleks yayının temel işleyişini doğru verir?",
+    opts: [
+      "Motor nöron \u2192 Duyu nöronu \u2192 Ara nöron \u2192 Kas",
+      "Reseptör \u2192 Duyu nöronu \u2192 Ara nöron \u2192 Motor nöron \u2192 Efektör organ",
+      "Ara nöron \u2192 Reseptör \u2192 Motor nöron \u2192 Duyu nöronu",
+      "Reseptör \u2192 Motor nöron \u2192 Duyu nöronu \u2192 Ara nöron"
+    ],
+    ans: 1,
+    exp: "Refleks yayının temel işleyişi: Reseptör \u2192 Duyu nöronu \u2192 Ara nöron \u2192 Motor nöron \u2192 Efektör organ şeklindedir."
+  },
+  {
+    q: "Diz kapağı refleksi gibi bazı iki nöronlu reflekslerde hangi yapı bulunmaz?",
+    opts: [
+      "Ara nöron",
+      "Duyu nöronu",
+      "Motor nöron",
+      "Efektör organ"
+    ],
+    ans: 0,
+    exp: "İki nöronlu reflekslerde ara nöron bulunmaz."
+  },
+  {
+    q: "Refleks mekanizmasında görev alan üç temel nöron çeşidi hangileridir?",
+    opts: [
+      "Duyu, somatik ve otonom nöron",
+      "Dendrit, akson ve ara nöron",
+      "Motor, reseptör ve duyu nöronu",
+      "Duyu, ara ve motor nöron"
+    ],
+    ans: 3,
+    exp: "Refleks mekanizmasında duyu, ara ve motor nöronlar görev alır."
+  },
+  {
+    q: "Sinir sisteminin iki temel bölümünden biri olan çevresel sinir sistemi hangi bölümlerden oluşur?",
+    opts: [
+      "Beyin ve omurilik",
+      "Ön beyin ve arka beyin",
+      "Duyu bölümü ve motor bölümü",
+      "Uç beyin ve ara beyin"
+    ],
+    ans: 2,
+    exp: "Çevresel sinir sistemi duyu bölümü ve motor bölümünden oluşur."
+  },
+  {
+    q: "Çevresel sinir sisteminin motor bölümü hangi iki kısma ayrılır?",
+    opts: [
+      "Duyu ve refleks sistemi",
+      "Somatik ve otonom sinir sistemi",
+      "Merkezî ve çevresel sinir sistemi",
+      "Ön beyin ve orta beyin"
+    ],
+    ans: 1,
+    exp: "Çevresel sinir sisteminin motor bölümü somatik ve otonom sinir sistemi olarak ikiye ayrılır."
+  },
+  {
+    q: "Merkezî sinir sistemi hangi iki temel yapıdan oluşur?",
+    opts: [
+      "Beyin ve omurilik",
+      "Beyincik ve pons",
+      "Talamus ve hipotalamus",
+      "Beyin kabuğu ve çevresel sinirler"
+    ],
+    ans: 0,
+    exp: "Merkezî sinir sistemi beyin ve omurilikten oluşur."
+  },
+  {
+    q: "Merkezî sinir sisteminde bulunan nöron sayısı kitapta yaklaşık hangi ifadeyle belirtilmiştir?",
+    opts: [
+      "Bir milyondan fazla",
+      "On milyondan fazla",
+      "Elli milyondan fazla",
+      "Yüz milyardan fazla"
+    ],
+    ans: 3,
+    exp: "Merkezî sinir sisteminde yüz milyardan fazla nöron bulunur."
+  },
+  {
+    q: "Beyin hangi kemik yapının içerisinde bulunur?",
+    opts: [
+      "Omurga",
+      "Kaburga",
+      "Kafatası",
+      "Kalça kemiği"
+    ],
+    ans: 2,
+    exp: "Beyin kafatası kemiklerinin içerisinde bulunur."
+  },
+  {
+    q: "Beyni ve omuriliği saran üç katlı zar tabakasına ne ad verilir?",
+    opts: [
+      "Meninges",
+      "Miyelin",
+      "Sinaps",
+      "BOS"
+    ],
+    ans: 0,
+    exp: "Beyni ve omuriliği saran üç katlı zar tabakasına meninges denir."
+  },
+  {
+    q: "Beyin zarları dıştan içe doğru hangi sırayla dizilir?",
+    opts: [
+      "İnce zar \u2192 Sert zar \u2192 Örümceksi zar",
+      "Sert zar \u2192 Örümceksi zar \u2192 İnce zar",
+      "Örümceksi zar \u2192 İnce zar \u2192 Sert zar",
+      "Sert zar \u2192 İnce zar \u2192 Örümceksi zar"
+    ],
+    ans: 1,
+    exp: "Beyin zarları dıştan içe doğru Sert zar \u2192 Örümceksi zar \u2192 İnce zar şeklinde dizilir."
+  },
+  {
+    q: "Kafatası kemiklerinin hemen altında bulunan zar hangisidir?",
+    opts: [
+      "İnce zar",
+      "Örümceksi zar",
+      "Sert zar",
+      "Beyin kabuğu"
+    ],
+    ans: 2,
+    exp: "Kafatası kemiklerinin hemen altında sert zar bulunur."
+  },
+  {
+    q: "Örümcek ağına benzeyen ve bağ doku lifleri içeren zar hangisidir?",
+    opts: [
+      "Sert zar",
+      "İnce zar",
+      "Meninges dış tabakası",
+      "Örümceksi zar"
+    ],
+    ans: 3,
+    exp: "Örümcek ağına benzeyen ve bağ doku lifleri içeren zar örümceksi zardır."
+  },
+  {
+    q: "Beyin kıvrımlarını saran zar hangisidir?",
+    opts: [
+      "İnce zar",
+      "Sert zar",
+      "Örümceksi zar",
+      "Miyelin kılıf"
+    ],
+    ans: 0,
+    exp: "Beyin kıvrımlarını saran en içteki tabaka ince zardır."
+  },
+  {
+    q: "Beyin zarları arasında çok sayıda kan damarı bulunduran yapı hangisidir?",
+    opts: [
+      "Sert zar",
+      "İnce zar",
+      "Örümceksi zar",
+      "Rolando yarığı"
+    ],
+    ans: 1,
+    exp: "İnce zar çok sayıda kan damarı bulundurur."
+  },
+  {
+    q: "BOS hangi iki zar arasındaki boşlukta bulunur?",
+    opts: [
+      "Sert zar ile kafatası arasında",
+      "Sert zar ile örümceksi zar arasında",
+      "Örümceksi zar ile ince zar arasında",
+      "İnce zar ile beyin kabuğu arasında"
+    ],
+    ans: 2,
+    exp: "BOS, örümceksi zar ile ince zar arasındaki boşlukta bulunur."
+  },
+  {
+    q: "BOS'un temel görevlerinden biri aşağıdakilerden hangisidir?",
+    opts: [
+      "Kasların kasılmasını sağlamak",
+      "Hormonları salgılamak",
+      "Sinir hücrelerini üretmek",
+      "Merkezî sinir sisteminin iyon dengesini sağlamak"
+    ],
+    ans: 3,
+    exp: "BOS merkezî sinir sisteminin iyon dengesini sağlar."
+  },
+  {
+    q: "BOS'un beyin için yastık görevi görmesi hangi işleviyle ilişkilidir?",
+    opts: [
+      "Beyni darbelere karşı koruması",
+      "Beyin yarım kürelerini birbirine bağlaması",
+      "Kas hareketlerini düzenlemesi",
+      "Uyaranları yorumlaması"
+    ],
+    ans: 0,
+    exp: "BOS beyin ve omuriliği darbelere karşı korur."
+  },
+  {
+    q: "Beyin hangi üç ana bölümde incelenir?",
+    opts: [
+      "Uç beyin, ara beyin ve omurilik",
+      "Ön beyin, orta beyin ve arka beyin",
+      "Beyincik, pons ve omurilik",
+      "Talamus, hipotalamus ve hipofiz"
+    ],
+    ans: 1,
+    exp: "Beyin ön beyin, orta beyin ve arka beyin olmak üzere üç ana bölümde incelenir."
+  },
+  {
+    q: "Beynin en büyük kısmı hangisidir?",
+    opts: [
+      "Orta beyin",
+      "Arka beyin",
+      "Ön beyin",
+      "Beyincik"
+    ],
+    ans: 2,
+    exp: "Beynin en büyük kısmı ön beyindir."
+  },
+  {
+    q: "Ön beyin hangi iki kısımdan oluşur?",
+    opts: [
+      "Talamus ve hipotalamus",
+      "Beyincik ve pons",
+      "Orta beyin ve uç beyin",
+      "Uç beyin ve ara beyin"
+    ],
+    ans: 3,
+    exp: "Ön beyin uç beyin ve ara beyinden oluşur."
+  },
+  {
+    q: "Uç beyin kaç yarım küreden oluşur?",
+    opts: [
+      "İki",
+      "Üç",
+      "Dört",
+      "Bir"
+    ],
+    ans: 0,
+    exp: "Uç beyin sağ ve sol olmak üzere iki yarım küreden oluşur."
+  },
+  {
+    q: "Beynin sağ ve sol yarım küreleri arasındaki üst bağlantıyı sağlayan yapı hangisidir?",
+    opts: [
+      "Beyin üçgeni",
+      "Nasırlı cisim",
+      "Rolando yarığı",
+      "Talamus"
+    ],
+    ans: 1,
+    exp: "Sağ ve sol yarım küreler arasındaki üst bağlantıyı nasırlı cisim sağlar."
+  },
+  {
+    q: "Beyin yarım kürelerini alttan birbirine bağlayan yapı hangisidir?",
+    opts: [
+      "Nasırlı cisim",
+      "Hipotalamus",
+      "Beyin üçgeni",
+      "Pons"
+    ],
+    ans: 2,
+    exp: "Beyin yarım kürelerini alttan beyin üçgeni birbirine bağlar."
+  },
+  {
+    q: "Uç beynin sağ ve sol yarım kürelerini enine ayıran yapı hangisidir?",
+    opts: [
+      "Nasırlı cisim",
+      "Beyin üçgeni",
+      "Talamus",
+      "Rolando yarığı"
+    ],
+    ans: 3,
+    exp: "Uç beynin sağ ve sol yarım kürelerini enine Rolando yarığı ayırır."
+  },
+  {
+    q: "Ön beynin enine kesitinde ak madde ve gri madde nasıl konumlanır?",
+    opts: [
+      "Ak madde içte, gri madde dışta",
+      "Gri madde içte, ak madde dışta",
+      "Her ikisi de dışta",
+      "Her ikisi de içte"
+    ],
+    ans: 0,
+    exp: "Ön beyinde ak madde içte, gri madde dışta bulunur."
+  },
+  {
+    q: "Ak madde temel olarak hangi nöron kısımlarından oluşur?",
+    opts: [
+      "Nöron gövdeleri",
+      "Miyelinli nöronların aksonları",
+      "Dendritlerin hücre gövdeleri",
+      "Reseptör hücreleri"
+    ],
+    ans: 1,
+    exp: "Ak madde miyelinli nöronların aksonlarından oluşur."
+  },
+  {
+    q: "Gri madde temel olarak hangi yapılardan oluşur?",
+    opts: [
+      "Miyelin kılıflardan",
+      "Aksonlardan",
+      "Nöron gövdelerinden",
+      "Sinir demetlerinden"
+    ],
+    ans: 2,
+    exp: "Gri madde nöron gövdelerinden oluşur."
+  },
+  {
+    q: "Miyelin kılıf hangi yapının etrafını sarar?",
+    opts: [
+      "Dendrit",
+      "Hücre gövdesi",
+      "Sinaps",
+      "Akson"
+    ],
+    ans: 3,
+    exp: "Miyelin kılıf aksonların etrafını sarar."
+  },
+  {
+    q: "Beyin kabuğunda yüksek oranda bulunan madde hangisidir?",
+    opts: [
+      "Gri madde",
+      "Ak madde",
+      "BOS",
+      "Miyelin"
+    ],
+    ans: 0,
+    exp: "Beyin kabuğunda gri madde yüksek oranda bulunur."
+  },
+  {
+    q: "Beyin kabuğunda aşağıdaki işlevlerden hangisi kontrol edilir?",
+    opts: [
+      "Kanın süzülmesi",
+      "Düşünme ve konuşma",
+      "Böbreklerin çalışması",
+      "Mide hareketlerinin tamamı"
+    ],
+    ans: 1,
+    exp: "Düşünme ve konuşma beyin kabuğunda kontrol edilir."
+  },
+  {
+    q: "Aşağıdakilerden hangisi beyin kabuğunun kontrol ettiği işlevlerden biri değildir?",
+    opts: [
+      "Hafıza",
+      "İstemli kas hareketleri",
+      "Kan basıncının doğrudan düzenlenmesi",
+      "Duyuların algılanması"
+    ],
+    ans: 2,
+    exp: "Kan basıncının düzenlenmesi hipotalamus ile ilişkilidir."
+  },
+  {
+    q: "Ara beyin hangi iki temel yapıdan oluşur?",
+    opts: [
+      "Beyincik ve pons",
+      "Uç beyin ve orta beyin",
+      "Omurilik soğanı ve beyincik",
+      "Talamus ve hipotalamus"
+    ],
+    ans: 3,
+    exp: "Ara beyin talamus ve hipotalamustan oluşur."
+  },
+  {
+    q: "Talamus hangi iki yapı arasında son bağlantı noktası olarak görev yapar?",
+    opts: [
+      "Duyu organlarından gelen uyarılar ile beyin kabuğundaki ilgili merkezler arasında",
+      "Kaslar ile motor nöronlar arasında",
+      "Omurilik ile çevresel sinirler arasında",
+      "Hipotalamus ile hipofiz arasında"
+    ],
+    ans: 0,
+    exp: "Talamus duyu organlarından gelen uyarılar ile beyin kabuğundaki ilgili merkezler arasında son bağlantı noktasıdır."
+  },
+  {
+    q: "Talamusa uğramadan doğrudan koku merkezine giden duyu hangisidir?",
+    opts: [
+      "Görme",
+      "Koku",
+      "İşitme",
+      "Dokunma"
+    ],
+    ans: 1,
+    exp: "Koku duyusu talamusa uğramadan doğrudan koku merkezine gider."
+  },
+  {
+    q: "Hipotalamus, talamusun hangi tarafında bulunur?",
+    opts: [
+      "Üstünde",
+      "Yanında",
+      "Altında",
+      "Arkasında"
+    ],
+    ans: 2,
+    exp: "Hipotalamus talamusun altında bulunur."
+  },
+  {
+    q: "Hipotalamusun hipofiz bezinin ön kısmını uyarmak amacıyla salgıladığı hormonlar hangileridir?",
+    opts: [
+      "Büyüme hormonları",
+      "Salgılatıcı hormonlar",
+      "Antikorlar",
+      "Enzimler"
+    ],
+    ans: 1,
+    exp: "Hipotalamus hipofiz ön kısmını uyarmak için salgılatıcı hormonlar salgılar."
+  },
+  {
+    q: "Aşağıdakilerden hangisi hipotalamusun düzenlediği durumlardan biridir?",
+    opts: [
+      "Görme keskinliği",
+      "İşitme duyusunun algılanması",
+      "İstemli el hareketleri",
+      "Açlık ve susuzluk"
+    ],
+    ans: 3,
+    exp: "Açlık ve susuzluk hipotalamus tarafından düzenlenir."
+  },
+  {
+    q: "Hipotalamus aşağıdaki değişkenlerden hangisinin düzenlenmesinde görev alır?",
+    opts: [
+      "Vücut sıcaklığı",
+      "Saç rengi",
+      "Göz rengi",
+      "Kemik uzunluğu"
+    ],
+    ans: 0,
+    exp: "Hipotalamus vücut sıcaklığının düzenlenmesinde görev alır."
+  },
+  {
+    q: "Vücut sıvılarının derişimlerini ve kan basıncını düzenleyen beyin bölümü hangisidir?",
+    opts: [
+      "Beyincik",
+      "Talamus",
+      "Hipotalamus",
+      "Orta beyin"
+    ],
+    ans: 2,
+    exp: "Vücut sıvılarının derişimlerini ve kan basıncını hipotalamus düzenler."
+  },
+  {
+    q: "Hipotalamusun homeostazinin korunmasındaki rolü hangi özelliğinden kaynaklanır?",
+    opts: [
+      "İstemli kas hareketlerini kontrol etmesinden",
+      "İç ortam koşullarını düzenlemesinden",
+      "Duyu organlarını doğrudan oluşturmasından",
+      "Omurilik reflekslerini yönetmesinden"
+    ],
+    ans: 1,
+    exp: "Hipotalamus iç ortam koşullarını düzenleyerek homeostazinin korunmasına katkı sağlar."
+  },
+  {
+    q: "Orta beyin, beynin hangi iki bölümü arasında bulunur?",
+    opts: [
+      "Ön beyin ve arka beyin",
+      "Uç beyin ve ara beyin",
+      "Beyincik ve omurilik",
+      "Talamus ve hipotalamus"
+    ],
+    ans: 0,
+    exp: "Orta beyin ön beyin ile arka beyin arasında bulunur."
+  },
+  {
+    q: "Orta beyin, ponsun hangi tarafında yer alır?",
+    opts: [
+      "Altında",
+      "Yanında",
+      "Arkasında",
+      "Üzerinde"
+    ],
+    ans: 3,
+    exp: "Orta beyin ponsun üzerinde yer alır."
+  },
+  {
+    q: "Kasların dinlenme durumunda ve bilinç açıkken hafif kasılı olması durumuna ne ad verilir?",
+    opts: [
+      "Refleks",
+      "Kas tonusu",
+      "Kas gevşemesi",
+      "Kas yorgunluğu"
+    ],
+    ans: 1,
+    exp: "Bu duruma kas tonusu denir."
+  },
+  {
+    q: "Kas tonusu ve vücut duruşunun düzenlenmesinde görev alan bölüm hangisidir?",
+    opts: [
+      "Hipotalamus",
+      "Talamus",
+      "Orta beyin",
+      "Omurilik"
+    ],
+    ans: 2,
+    exp: "Kas tonusu ve vücut duruşunu orta beyin düzenler."
+  },
+  {
+    q: "Göz bebeğinin ışıkta küçülüp karanlıkta büyümesi refleksini hangi yapı kontrol eder?",
+    opts: [
+      "Orta beyin",
+      "Beyincik",
+      "Hipotalamus",
+      "Talamus"
+    ],
+    ans: 0,
+    exp: "Göz bebeğinin ışıkta küçülüp karanlıkta büyümesi refleksini orta beyin kontrol eder."
+  },
+  {
+    q: "Ani bir ses karşısında sesin geldiği yönün tespit edilmesi refleksi hangi bölüm tarafından kontrol edilir?",
+    opts: [
+      "Omurilik",
+      "Uç beyin",
+      "Omurilik soğanı",
+      "Orta beyin"
+    ],
+    ans: 3,
+    exp: "Ani bir ses karşısında sesin geldiği yönün tespit edilmesi orta beyin tarafından kontrol edilir."
+  },
+  {
+    q: "Arka beyin hangi üç yapıdan oluşur?",
+    opts: [
+      "Talamus, hipotalamus ve beyincik",
+      "Beyincik, pons ve omurilik soğanı",
+      "Uç beyin, pons ve omurilik",
+      "Orta beyin, beyincik ve talamus"
+    ],
+    ans: 1,
+    exp: "Arka beyin beyincik, pons ve omurilik soğanından oluşur."
+  },
+  {
+    q: "Beyincik, omurilik soğanının hangi tarafında bulunur?",
+    opts: [
+      "Üstünde",
+      "Altında",
+      "Önünde",
+      "Yanında"
+    ],
+    ans: 0,
+    exp: "Beyincik omurilik soğanının üstünde bulunur."
+  },
+  {
+    q: "Beyincik kaç yarım küreden oluşur?",
+    opts: [
+      "Bir",
+      "Üç",
+      "İki",
+      "Dört"
+    ],
+    ans: 2,
+    exp: "Beyincik iki yarım küreden oluşur."
+  },
+  {
+    q: "Beyinciğin iç ve dış kısmında bulunan maddeler nasıl sıralanır?",
+    opts: [
+      "İçte gri, dışta ak",
+      "Her ikisi de gri",
+      "Her ikisi de ak",
+      "İçte ak, dışta gri"
+    ],
+    ans: 3,
+    exp: "Beyincikte içte ak madde, dışta gri madde bulunur."
+  },
+  {
+    q: "Beyincikte ak maddenin gri madde içerisinde oluşturduğu ağaç görünümüne ne ad verilir?",
+    opts: [
+      "Nasırlı cisim",
+      "Hayat ağacı",
+      "Beyin üçgeni",
+      "Rolando yarığı"
+    ],
+    ans: 1,
+    exp: "Bu ağaç görünümüne hayat ağacı denir."
+  },
+  {
+    q: "Beyinciğin temel görevi aşağıdakilerden hangisidir?",
+    opts: [
+      "Açlık ve susuzluğu düzenlemek",
+      "Koku duyusunu algılamak",
+      "Hareket ve vücut dengesini kontrol etmek",
+      "Hormon salgılanmasını başlatmak"
+    ],
+    ans: 2,
+    exp: "Beyincik hareket ve vücut dengesini kontrol eder."
+  },
+  {
+    q: "Beyincik denge kontrolünde hangi yapılardan gelen sinyallerden yararlanır?",
+    opts: [
+      "Göz ve iç kulaktaki yarım daire kanalları",
+      "Burun ve dil",
+      "Deri ve mide",
+      "Omurilik ve hipofiz"
+    ],
+    ans: 0,
+    exp: "Beyincik denge kontrolünde göz ve iç kulaktaki yarım daire kanallarından gelen sinyallerden yararlanır."
+  },
+  {
+    q: "Beyincik alınan sinyalleri değerlendirdikten sonra hangi işlevi gerçekleştirir?",
+    opts: [
+      "Kanın oksijen miktarını artırır",
+      "Açlık hissini oluşturur",
+      "Hormon üretimini başlatır",
+      "Kas hareketlerini düzenler"
+    ],
+    ans: 3,
+    exp: "Beyincik alınan sinyalleri değerlendirdikten sonra kas hareketlerini düzenler."
+  },
+  {
+    q: "Pons hangi iki yapı arasında bulunur?",
+    opts: [
+      "Talamus ve hipotalamus",
+      " Orta beyin ve omurilik soğanı",
+      "Uç beyin ve beyincik",
+      "Omurilik ve omurga"
+    ],
+    ans: 1,
+    exp: "Pons orta beyin ile omurilik soğanı arasında bulunur."
+  },
+  {
+    q: "Ponsun diğer adı aşağıdakilerden hangisidir?",
+    opts: [
+      "Varolii köprüsü",
+      "Hayat ağacı",
+      "Beyin üçgeni",
+      "Nasırlı cisim"
+    ],
+    ans: 0,
+    exp: "Ponsun diğer adı Varolii köprüsüdür."
+  },
+  {
+    q: "Ponsun solunumla ilgili temel görevi nedir?",
+    opts: [
+      "Solunum gazlarını taşımak",
+      "Akciğerleri genişletmek",
+      "Solunum ritmini düzenlemek",
+      "Oksijenin kana geçmesini sağlamak"
+    ],
+    ans: 2,
+    exp: "Pons solunum ritmini düzenler."
+  },
+  {
+    q: "Pons, vücudun hangi kısımları arasındaki kasların eş güdümünü kontrol eder?",
+    opts: [
+      "Ön ve arka",
+      "Sağ ve sol",
+      "Üst ve alt",
+      "İç ve dış"
+    ],
+    ans: 1,
+    exp: "Pons vücudun sağ ve sol tarafları arasındaki kasların eş güdümünü kontrol eder."
+  },
+  {
+    q: "Beyincik yarım küreleri arasındaki iletimi sağlayan yapı hangisidir?",
+    opts: [
+      "Talamus",
+      "Hipotalamus",
+      "Omurilik soğanı",
+      "Pons"
+    ],
+    ans: 3,
+    exp: "Beyincik yarım küreleri arasındaki iletimi pons sağlar."
+  },
+  {
+    q: "Orta beyin, omurilik soğanı ve pons hangi yapıyı oluşturur?",
+    opts: [
+      "Ön beyin",
+      "Ara beyin",
+      "Beyin sapı",
+      "Uç beyin"
+    ],
+    ans: 2,
+    exp: "Orta beyin, omurilik soğanı ve pons beyin sapını oluşturur."
+  },
+  {
+    q: "Omurilik soğanı, beyinciğin hangi tarafında bulunur?",
+    opts: [
+      "Altında",
+      "Üzerinde",
+      "Önünde",
+      "Yanında"
+    ],
+    ans: 0,
+    exp: "Omurilik soğanı beyinciğin altında bulunur."
+  },
+  {
+    q: "Omurilik soğanının enine kesitinde gri ve ak madde nasıl konumlanır?",
+    opts: [
+      "Gri madde dışta, ak madde içte",
+      "Ak madde dışta, gri madde içte",
+      "Her ikisi de dışta",
+      "Her ikisi de içte"
+    ],
+    ans: 0,
+    exp: "Omurilik soğanının enine kesitinde gri madde dışta, ak madde içte bulunur."
+  },
+  {
+    q: "Aşağıdaki reflekslerden hangisi omurilik soğanı tarafından kontrol edilir?",
+    opts: [
+      "Diz kapağı refleksi",
+      "Göz bebeğinin ışığa tepkisi",
+      "Ani sesin yönünü belirleme",
+      "Yutma refleksi"
+    ],
+    ans: 3,
+    exp: "Yutma refleksi omurilik soğanı tarafından kontrol edilir."
+  },
+  {
+    q: "Aşağıdakilerden hangisi omurilik soğanının kontrol ettiği yaşamsal faaliyetlerden biridir?",
+    opts: [
+      "Hafıza",
+      "Konuşma",
+      "Dolaşım",
+      "Yazma"
+    ],
+    ans: 2,
+    exp: "Dolaşım omurilik soğanının kontrol ettiği yaşamsal faaliyetlerdendir."
+  },
+  {
+    q: "Beyinden çıkan sinirler hangi yapıda çapraz yapar?",
+    opts: [
+      "Omurilik soğanı",
+      "Beyincik",
+      "Talamus",
+      "Pons"
+    ],
+    ans: 0,
+    exp: "Beyinden çıkan sinirler omurilik soğanında çapraz yapar."
+  },
+  {
+    q: "Omurga kaç adet omurdan oluşur?",
+    opts: [
+      "24",
+      "31",
+      "32",
+      "33"
+    ],
+    ans: 3,
+    exp: "Omurga 33 adet omurdan oluşur."
+  },
+  {
+    q: "Omurilik yaklaşık kaç santimetre uzunluğundadır?",
+    opts: [
+      "25 cm",
+      "45 cm",
+      "60 cm",
+      "75 cm"
+    ],
+    ans: 1,
+    exp: "Omurilik yaklaşık 45 cm uzunluğundadır."
+  },
+  {
+    q: "Omurilik hangi bölgeden başlayarak kuyruk sokumuna kadar uzanır?",
+    opts: [
+      "Bel",
+      "Göğüs",
+      "Boyun",
+      "Kafatası"
+    ],
+    ans: 2,
+    exp: "Omurilik boyun bölgesinden başlayarak kuyruk sokumuna kadar uzanır."
+  },
+  {
+    q: "Omuriliğin enine kesitinde gri madde ve ak madde nasıl konumlanır?",
+    opts: [
+      "Gri madde içte, ak madde dışta",
+      "Ak madde içte, gri madde dışta",
+      "Her ikisi de içte",
+      "Her ikisi de dışta"
+    ],
+    ans: 0,
+    exp: "Omurilikte gri madde içte, ak madde dışta konumlanır."
+  },
+  {
+    q: "Omuriliğin gri maddesi enine kesitte hangi görünüme sahiptir?",
+    opts: [
+      "Daire",
+      "Üçgen",
+      "Yıldız",
+      "Kelebek"
+    ],
+    ans: 3,
+    exp: "Omuriliğin gri maddesi enine kesitte kelebek görünümündedir."
+  },
+  {
+    q: "Omuriliğin sırt kısmında bulunan kök hangisidir?",
+    opts: [
+      "Ventral kök",
+      "Dorsal kök",
+      "Motor kök",
+      "Akson kökü"
+    ],
+    ans: 1,
+    exp: "Omuriliğin sırt kısmında dorsal kök bulunur."
+  },
+  {
+    q: "Omuriliğin karın kısmında bulunan kök hangisidir?",
+    opts: [
+      "Dorsal kök",
+      "Duyu kökü",
+      "Ventral kök",
+      "Reseptör kökü"
+    ],
+    ans: 2,
+    exp: "Omuriliğin karın kısmında ventral kök bulunur."
+  },
+  {
+    q: "Duyu nöronlarının çoğu omurilikte hangi işlemi gerçekleştirir?",
+    opts: [
+      "Çapraz yaparak beyne gider",
+      "Motor nöronlara dönüşür",
+      "Omurilikten ayrılarak kaslara ulaşır",
+      "Beyincikte sonlanır"
+    ],
+    ans: 0,
+    exp: "Duyu nöronlarının çoğu omurilikte çapraz yaparak beyne gider."
+  },
+  {
+    q: "Beyinden çıkıp vücuda giden motor nöronların çoğu nerede çapraz yapar?",
+    opts: [
+      "Beyincikte",
+      "Talamusta",
+      "Omurilikte",
+      "Omurilik soğanında"
+    ],
+    ans: 3,
+    exp: "Beyinden çıkıp vücuda giden motor nöronların çoğu omurilik soğanında çapraz yapar."
+  },
+  {
+    q: "Çevresel sinir sisteminde beyinden ve omurilikten çıkan sinir demetlerinin sayısı sırasıyla kaç çifttir?",
+    opts: [
+      "31 ve 12",
+      "12 ve 31",
+      "12 ve 12",
+      "31 ve 31"
+    ],
+    ans: 1,
+    exp: "Beyinden 12 çift, omurilikten 31 çift sinir demeti çıkar."
+  }
+];
+var SIEGE_QUESTIONS = [
+  {
+    q: "Bir kişide duyu nöronlarının reseptörlerden aldığı uyartıları merkezî sinir sistemine taşıdığı, ancak gelen bilgilerin değerlendirilerek uygun bir tepkiye dönüştürülemediği belirleniyor. Bu durumda öncelikle hangi nöron çeşidinin işlevinde bozulma olduğu düşünülmelidir?",
+    opts: [
+      "Motor nöron",
+      "Duyu nöronu",
+      "Ara nöron",
+      "Reseptör hücresi"
+    ],
+    ans: 2,
+    exp: "Bilgiyi işleyip değerlendiren ve motor nöronlarla bağlantı kuran hücreler ara nöronlardır."
+  },
+  {
+    q: "Bir nöronun dendritlerinin ara nöronlarla, aksonlarının ise kas ve salgı bezleri gibi tepki organlarıyla bağlantı kurduğu bilinmektedir. Bu nöron çeşidinin temel görevi aşağıdakilerden hangisidir?",
+    opts: [
+      "Merkezî sinir sisteminde oluşturulan tepkiyi hedef organa taşımak",
+      "İç ve dış ortamdan gelen uyaranları ilk kez algılamak",
+      "Duyusal bilgileri değerlendirerek karar oluşturmak",
+      "Reseptörlerin uyarılmasını sağlamak"
+    ],
+    ans: 0,
+    exp: "Ara nöronlardan aldığı tepkiyi kas ve salgı bezleri gibi tepki organlarına ileten nöron motor nörondur."
+  },
+  {
+    q: "Bir refleks yayı incelendiğinde reseptörden alınan uyartının duyu nöronuyla merkezî sinir sistemine taşındığı, ardından motor nöron aracılığıyla kasa ulaştırıldığı görülüyor. Bu refleksin iki nöronlu olduğu bilindiğine göre hangi yapı bu ileti yolunda yer almaz?",
+    opts: [
+      "Reseptör",
+      "Duyu nöronu",
+      "Motor nöron",
+      "Ara nöron"
+    ],
+    ans: 3,
+    exp: "İki nöronlu reflekslerde ara nöron bulunmaz."
+  },
+  {
+    q: "Merkezî sinir sisteminde gerçekleşen bir değerlendirmenin ardından kas veya salgı bezinde tepki oluşturulmaktadır. Tepki organlarında görülen olaylar dikkate alındığında aşağıdakilerden hangisi efektör organların gerçekleştirebileceği faaliyetler arasında yer alır?",
+    opts: [
+      "Duyusal girdilerin analiz edilmesi",
+      "Kasların kasılması ve salgı yapılması",
+      "Uyaranların reseptörlerle algılanması",
+      "Bilgilerin merkezî sinir sisteminde depolanması"
+    ],
+    ans: 1,
+    exp: "Efektör organlarda kas kasılması, gevşemesi ve salgı yapılması gibi tepkiler gerçekleşir."
+  },
+  {
+    q: "Bir kişide duyu nöronlarının dendritleri reseptörlerle bağlantısını korurken aksonlarının diğer nöronlarla iletişim kuramadığı belirleniyor. Bu durumun doğrudan etkisi aşağıdakilerden hangisidir?",
+    opts: [
+      "Uyaranın reseptör tarafından algılanması tamamen engellenir.",
+      "Kasların kendiliğinden tepki oluşturması sağlanır.",
+      "Uyaran bilgisinin diğer nöronlara aktarılması aksar.",
+      "Efektör organlar yeni reseptörler oluşturur."
+    ],
+    ans: 2,
+    exp: "Duyu nöronunun aksonu diğer nöronlarla bağlantı kuramadığında uyaran bilgisinin aktarılması aksar."
+  },
+  {
+    q: "Sinir sistemi içerisindeki ara nöronların çok sayıda dendrite ve genellikle tek aksona sahip olması, bu hücrelerin hangi işleviyle birlikte değerlendirilmelidir?",
+    opts: [
+      "Çok sayıda bağlantı kurarak bilgiyi işlemesi",
+      "Uyaranları yalnızca kaslardan alması",
+      "Tepki organlarına doğrudan mekanik destek sağlaması",
+      "Sinir sisteminden bağımsız hormon salgılaması"
+    ],
+    ans: 0,
+    exp: "Çok sayıda dendrit ara nöronların çok sayıda bağlantı kurarak bilgiyi işlemesini sağlar."
+  },
+  {
+    q: "Bir uyaranın algılanmasından sonra oluşan motor çıktının kas veya salgı bezine iletilmesi sürecinde aşağıdaki sıralamalardan hangisi doğru verilmiştir?",
+    opts: [
+      "Motor nöron \u2192 Ara nöron \u2192 Duyu nöronu \u2192 Efektör organ",
+      "Ara nöron \u2192 Reseptör \u2192 Motor nöron \u2192 Duyu nöronu",
+      "Reseptör \u2192 Motor nöron \u2192 Ara nöron \u2192 Efektör organ",
+      "Duyu nöronu \u2192 Ara nöron \u2192 Motor nöron \u2192 Efektör organ"
+    ],
+    ans: 3,
+    exp: "Sıralama Duyu nöronu \u2192 Ara nöron \u2192 Motor nöron \u2192 Efektör organ şeklindedir."
+  },
+  {
+    q: "İnsan sinir sisteminin çevresel ve merkezî bölümleri birlikte değerlendirildiğinde aşağıdaki ifadelerden hangisi doğrudur?",
+    opts: [
+      "Merkezî sinir sistemi yalnızca duyu nöronlarından meydana gelir.",
+      "Çevresel sinir sistemi vücut ile merkezî sinir sistemi arasındaki iletişimi sağlar.",
+      "Çevresel sinir sistemi yalnızca beyinden oluşur.",
+      "Merkezî sinir sistemi yalnızca istemli hareketleri kontrol eder."
+    ],
+    ans: 1,
+    exp: "Çevresel sinir sistemi vücut ile merkezî sinir sistemi arasında iletişim sağlar."
+  },
+  {
+    q: "Sinir sisteminin motor bölümünde bulunan iki alt sistemden biri bilinçli kas hareketlerini, diğeri ise istemsiz yaşamsal faaliyetleri kontrol etmektedir. Bu sistemlerin doğru eşleştirilmesi hangisidir?",
+    opts: [
+      "Somatik \u2013 İstemsiz, Otonom \u2013 İstemli",
+      "Somatik \u2013 Duyusal, Otonom \u2013 Motor",
+      "Somatik \u2013 İstemli, Otonom \u2013 İstemsiz",
+      "Somatik \u2013 Refleks, Otonom \u2013 Duyu"
+    ],
+    ans: 2,
+    exp: "Somatik sinir sistemi istemli hareketleri, otonom sinir sistemi istemsiz faaliyetleri kontrol eder."
+  },
+  {
+    q: "Bir kişinin konuşurken dil ve dudak kaslarını bilinçli olarak hareket ettirmesi ile yemek sonrasında mide kaslarının çalışması karşılaştırıldığında, bu iki olay sırasıyla hangi sistemlerin kontrolündedir?",
+    opts: [
+      "Somatik sinir sistemi \u2013 Otonom sinir sistemi",
+      "Otonom sinir sistemi \u2013 Somatik sinir sistemi",
+      "Merkezî sinir sistemi \u2013 Duyu bölümü",
+      "Duyu bölümü \u2013 Motor bölümü"
+    ],
+    ans: 0,
+    exp: "Bilinçli kas hareketi somatik sinir sistemi, mide kaslarının istemsiz çalışması otonom sinir sistemi kontrolündedir."
+  },
+  {
+    q: "Beynin enine kesitinde dış bölümde gri madde, iç bölümde ak madde bulunduğu gözlemleniyor. Ak maddenin miyelinli nöronların aksonlarından, gri maddenin ise nöron gövdelerinden oluştuğu bilindiğine göre bu kesit hangi yapıya aittir?",
+    opts: [
+      "Omurilik",
+      "Omurilik soğanı",
+      "Pons",
+      "Ön beyin"
+    ],
+    ans: 3,
+    exp: "Ön beyinde gri madde dışta, ak madde içte bulunur."
+  },
+  {
+    q: "Bir öğrencinin beyninde görme, işitme, düşünme, konuşma, hafıza ve istemli kas hareketleriyle ilişkili merkezleri araştırdığı biliniyor. Bu merkezlerin yoğun olarak bulunduğu yapı aşağıdakilerden hangisidir?",
+    opts: [
+      "Omurilik soğanı",
+      "Beyin kabuğu",
+      "Hipotalamus",
+      "Pons"
+    ],
+    ans: 1,
+    exp: "Bu merkezler beyin kabuğunda yer alır."
+  },
+  {
+    q: "Beynin yarım küreleri arasındaki bağlantılar incelendiğinde üstten bağlantıyı sağlayan yapının nasırlı cisim, alttan bağlantıyı sağlayan yapının ise beyin üçgeni olduğu belirleniyor. Bu iki yapı aşağıdaki beyin bölümlerinden hangisiyle ilişkilidir?",
+    opts: [
+      "Orta beyin",
+      "Arka beyin",
+      "Uç beyin",
+      "Omurilik soğanı"
+    ],
+    ans: 2,
+    exp: "Nasırlı cisim ve beyin üçgeni uç beyin yarım küreleri arasındaki bağlantıları sağlar."
+  },
+  {
+    q: "Bir uyartının talamustan geçerek beyin kabuğundaki ilgili merkeze ulaştığı, ancak koku uyartısının bu yolu izlemediği biliniyor. Buna göre aşağıdaki duyulardan hangisi talamusa uğramadan ilgili merkeze ulaşır?",
+    opts: [
+      "Koku",
+      "Görme",
+      "İşitme",
+      "Dokunma"
+    ],
+    ans: 0,
+    exp: "Koku duyusu talamusa uğramadan doğrudan koku merkezine gider."
+  },
+  {
+    q: "Açlık ve susuzluk hissinin oluşması, vücut sıcaklığının düzenlenmesi, vücut sıvılarının derişiminin kontrol edilmesi ve kan basıncının düzenlenmesi gibi olayların ortak olarak ilişkilendirildiği yapı hangisidir?",
+    opts: [
+      "Talamus",
+      "Beyincik",
+      "Orta beyin",
+      "Hipotalamus"
+    ],
+    ans: 3,
+    exp: "Bu düzenlemelerin tamamı hipotalamus ile ilişkilidir."
+  },
+  {
+    q: "Bir beyin bölümünün hem ön beyin ile arka beyin arasındaki iletişime katkı sağladığı hem de kas tonusu ve vücut duruşunu düzenlediği bilinmektedir. Ayrıca göz bebeğinin ışığa verdiği tepki de bu bölüm tarafından kontrol edilir. Hangi bölümden söz edilmektedir?",
+    opts: [
+      "Beyincik",
+      "Orta beyin",
+      "Hipotalamus",
+      "Omurilik soğanı"
+    ],
+    ans: 1,
+    exp: "Bu özellikler orta beyine aittir."
+  },
+  {
+    q: "Gözden ve iç kulaktaki yarım daire kanallarından gelen sinyalleri değerlendirerek vücut dengesini sağlayan, kas hareketlerini düzenleyen ve iki yarım küreden oluşan yapı hangisidir?",
+    opts: [
+      "Talamus",
+      "Hipotalamus",
+      "Beyincik",
+      "Pons"
+    ],
+    ans: 2,
+    exp: "Bu görevleri yürüten iki yarım küreli yapı beyinciktir."
+  },
+  {
+    q: "Solunum ritminin düzenlenmesine katkı sağlayan, vücudun sağ ve sol tarafları arasındaki kasların eş güdümünü kontrol eden ve beyincik yarım küreleri arasındaki iletimi sağlayan yapı hangisidir?",
+    opts: [
+      "Pons",
+      "Talamus",
+      "Hipotalamus",
+      "Uç beyin"
+    ],
+    ans: 0,
+    exp: "Bu görevleri pons yerine getirir."
+  },
+  {
+    q: "Yutma, hapşırma ve çiğneme gibi reflekslerin kontrol edilmesiyle birlikte sindirim, solunum ve dolaşım gibi yaşamsal faaliyetlerin düzenlenmesinde görev alan beyin bölümü hangisidir?",
+    opts: [
+      "Beyincik",
+      "Orta beyin",
+      "Talamus",
+      "Omurilik soğanı"
+    ],
+    ans: 3,
+    exp: "Bu refleks ve yaşamsal faaliyetler omurilik soğanı tarafından kontrol edilir."
+  },
+  {
+    q: "Orta beyin, pons ve omurilik soğanının birlikte oluşturduğu yapı aşağıdakilerden hangisidir?",
+    opts: [
+      "Ön beyin",
+      "Beyin sapı",
+      "Ara beyin",
+      "Uç beyin"
+    ],
+    ans: 1,
+    exp: "Orta beyin, pons ve omurilik soğanı beyin sapını oluşturur."
+  },
+  {
+    q: "Omuriliğin enine kesitinde kelebek görünümünde gri madde içte, ak madde dışta bulunur. Bu yapının sırt tarafındaki köklerde duyu nöronları, karın tarafındaki köklerde motor nöronlar yer alır. Buna göre sırt ve karın tarafındaki köklerin isimleri sırasıyla hangisidir?",
+    opts: [
+      "Ventral kök \u2013 Dorsal kök",
+      "Motor kök \u2013 Duyu kök",
+      "Dorsal kök \u2013 Ventral kök",
+      "Ak kök \u2013 Gri kök"
+    ],
+    ans: 2,
+    exp: "Sırt tarafındaki kök dorsal kök, karın tarafındaki kök ventral köktür."
+  },
+  {
+    q: "Omuriliğin işlevleri arasında refleks faaliyetlerinin kontrolü, çevreden gelen uyartıların beyne iletilmesi ve beyinden çıkan motor cevapların ilgili efektör organlara ulaştırılması bulunmaktadır. Bu bilgiler doğrultusunda omuriliğin hangi özelliği vurgulanmaktadır?",
+    opts: [
+      "Beyin ile vücut arasındaki çift yönlü iletişim hattı olması",
+      "Yalnızca istemli hareketleri kontrol etmesi",
+      "Hormon salgılayan temel merkez olması",
+      "Duyu organlarının tamamını oluşturması"
+    ],
+    ans: 0,
+    exp: "Omurilik beyin ile vücut arasındaki çift yönlü iletişim hattıdır."
+  },
+  {
+    q: "Beyin ile omurilik arasındaki bağlantının kesildiği bir durumda bazı basit reflekslerin ve yerel sinirsel düzenlemelerin devam edebildiği belirtilmektedir. Bu bilgiye göre aşağıdakilerden hangisi kitapta verilen örneklerden biridir?",
+    opts: [
+      "Konuşma ve yazma",
+      "Görme ve işitme",
+      "Hafıza ve düşünme",
+      "İdrar boşaltımı"
+    ],
+    ans: 3,
+    exp: "Beyin ile omurilik bağlantısı kesildiğinde idrar boşaltımı gibi bazı faaliyetler devam edebilir."
+  },
+  {
+    q: "Omurilikte meydana gelen yapısal hasarların refleks kaybı, duyu ve motor işlevlerde bozulma veya felç gibi sonuçlar doğurabilmesi, aşağıdaki durumlardan hangisinin önemini gösterir?",
+    opts: [
+      "Talamusun duyu iletimindeki rolünü",
+      "Omuriliğin bütünlüğünün korunmasını",
+      "Beyincikteki ak maddenin oluşumunu",
+      "Hipotalamusun hormon salgılamasını"
+    ],
+    ans: 1,
+    exp: "Bu durum omuriliğin bütünlüğünün korunmasının önemini gösterir."
+  },
+  {
+    q: "Omurilikten çıkan sinir demetlerinin sayısı ve bu demetlerde bulunan nöron çeşitleri birlikte değerlendirildiğinde aşağıdaki ifadelerden hangisi doğrudur?",
+    opts: [
+      "12 çift sinir demeti çıkar ve yalnızca motor nöron içerir.",
+      "31 çift sinir demeti çıkar ve yalnızca duyu nöronu içerir.",
+      "31 çift sinir demeti çıkar ve duyu ile motor nöronlar bulunur.",
+      "12 çift sinir demeti çıkar ve duyu ile ara nöronlar bulunur."
+    ],
+    ans: 2,
+    exp: "Omurilikten 31 çift sinir demeti çıkar ve bunlarda duyu ile motor nöronlar bulunur."
+  },
+  {
+    q: "Çevresel sinir sisteminin duyu bölümünün iç ve dış uyaranları algılayan reseptörleri ve merkezî sinir sistemine uyartı taşıyan nöronları içerdiği bilinmektedir. Motor bölümünün temel görevi ise aşağıdakilerden hangisidir?",
+    opts: [
+      "Merkezî sinir sisteminden cevap uyartılarını taşımak",
+      "İç ortamdan gelen uyaranları ilk kez algılamak",
+      "Beyin kabuğunda hafıza oluşturmak",
+      "BOS üretimini gerçekleştirmek"
+    ],
+    ans: 0,
+    exp: "Motor bölüm merkezî sinir sisteminden cevap uyartılarını taşır."
+  },
+  {
+    q: "Somatik sinir sisteminin kontrol ettiği hareketlerin bireyin isteği doğrultusunda gerçekleştiği bilinmektedir. Aşağıdaki faaliyetlerden hangisi bu sistemin kontrol ettiği davranışlara örnektir?",
+    opts: [
+      "Uyku sırasında nefes alıp vermek",
+      "Böbreklerin kanı süzmesi",
+      "Heyecan sırasında kalbin hızlanması",
+      "Yazı yazarken parmakları bilinçli şekilde yönlendirmek"
+    ],
+    ans: 3,
+    exp: "Yazı yazarken parmakları bilinçli yönlendirmek somatik sinir sistemine örnektir."
+  },
+  {
+    q: "Otonom sinir sisteminin kontrol ettiği faaliyetler arasında sindirim, solunum, dolaşım, boşaltım ve endokrin bezlerinin çalışması bulunmaktadır. Aşağıdaki olaylardan hangisi bu sistemin kontrolüne örnek olarak verilmiştir?",
+    opts: [
+      "Kalemin bilinçli şekilde tutulması",
+      "Uyku sırasında melatonin hormonunun salgılanması",
+      "Müzik aleti çalarken parmakların hareket ettirilmesi",
+      "Yürürken adım atmak için bacak kaslarının çalıştırılması"
+    ],
+    ans: 1,
+    exp: "Uyku sırasında melatonin hormonunun salgılanması otonom sinir sisteminin kontrol ettiği faaliyetlerle ilişkilidir."
+  },
+  {
+    q: "Beyinden çıkan sinirlerin omurilik soğanında çapraz yaptığı ve omurilikten geçerek vücuda dağıldığı bilinmektedir. Bu bilgiye göre vücudun sağ tarafındaki kısımlar temel olarak beynin hangi yarım küresi tarafından kontrol edilir?",
+    opts: [
+      "Sağ yarım küre",
+      "Her iki yarım küre eşit olarak",
+      "Sol yarım küre",
+      "Kontrol yarım kürelerden bağımsız gerçekleşir."
+    ],
+    ans: 2,
+    exp: "Sinirlerin omurilik soğanında çapraz yapması nedeniyle vücudun sağ tarafı beynin sol yarım küresi tarafından kontrol edilir."
+  },
+  {
+    q: "Beyin ve omurilikte bulunan koruyucu zarlar ile BOS birlikte değerlendirildiğinde aşağıdaki ifadelerden hangisi doğrudur?",
+    opts: [
+      "Meninges üç katlıdır ve BOS örümceksi zar ile ince zar arasındaki boşlukta bulunur.",
+      "Meninges iki katlıdır ve BOS sert zarın dışında bulunur.",
+      "BOS yalnızca beyni sarar, omurilikte bulunmaz.",
+      "İnce zar kafatası kemiklerinin hemen altında bulunur."
+    ],
+    ans: 0,
+    exp: "Meninges üç katlıdır ve BOS örümceksi zar ile ince zar arasındaki boşlukta bulunur."
+  }
+];
+var FIRST_HALF_TURNS = 8;
+var SECOND_HALF_TURNS = 14;
+var state = {
+  half: 1,
+  turn: 1,
+  movesInCurrentTurn: 0,
+  startingPlayer: 1,
+  currentPlayer: 1,
+  phase: "PREP",
+  owners: {},
+  flags: {},
+  firstHalfCaptured: {
+    1: 0,
+    2: 0
+  },
+  firstHalfWrongCount: 0,
+  comboActive: false,
+  comboCapturedIds: [],
+  recentlyCapturedId: null,
+  recentlyFlaggedId: null,
+  liftedFlagIds: [],
+  pendingHexId: null,
+  selectedHexId: null,
+  isSiege: false,
+  siegeStep: 0,
+  currentQuestion: null,
+  lastAnswerWasCorrect: false,
+  timeLeft: 20,
+  timerId: null,
+  blinkTimeoutId: null,
+  usedNormalIds: new Set(),
+  usedSiegeIds: new Set()
+};
+var mapLayerSvg = document.getElementById("mapLayer");
+var p1ScoreEl = document.getElementById("p1Score");
+var p2ScoreEl = document.getElementById("p2Score");
+var p1CardEl = document.getElementById("p1Card");
+var p2CardEl = document.getElementById("p2Card");
+var turnCounterEl = document.getElementById("turnCounter");
+var phasePillEl = document.getElementById("phasePill");
+var statusTextEl = document.getElementById("statusText");
+var comboBadgeEl = document.getElementById("comboBadge");
+var comboCountEl = document.getElementById("comboCount");
+var startTurnBtn = document.getElementById("startTurnBtn");
+var endComboBtn = document.getElementById("endComboBtn");
+var questionModal = document.getElementById("questionModal");
+var targetBadgeEl = document.getElementById("targetBadge");
+var timerBoxEl = document.getElementById("timerBox");
+var siegeProgressEl = document.getElementById("siegeProgress");
+var questionTextEl = document.getElementById("questionText");
+var optionsGridEl = document.getElementById("optionsGrid");
+var correctStampEl = document.getElementById("correctStamp");
+var correctStampTextEl = document.getElementById("correctStampText");
+var explanationBoxEl = document.getElementById("explanationBox");
+var explanationTitleEl = document.getElementById("explanationTitle");
+var explanationBodyEl = document.getElementById("explanationBody");
+var modalFooterEl = document.getElementById("modalFooter");
+var continueBtnEl = document.getElementById("continueBtn");
+var infoModal = document.getElementById("infoModal");
+var infoModalContentEl = document.getElementById("infoModalContent");
+var infoModalFooterEl = document.getElementById("infoModalFooter");
+function initGame() {
+  clearInterval(state.timerId);
+  clearTimeout(state.blinkTimeoutId);
+  var owners = {};
+  var flags = {};
+  HEX_LAYOUT.forEach(function (h) {
+    owners[h.id] = h.castleOf ? h.castleOf : null;
+    flags[h.id] = null;
+  });
+  var randomStarter = Math.random() < 0.5 ? 1 : 2;
+  state = {
+    half: 1,
+    turn: 1,
+    movesInCurrentTurn: 0,
+    startingPlayer: randomStarter,
+    currentPlayer: randomStarter,
+    phase: "PREP",
+    owners,
+    flags,
+    firstHalfCaptured: {
+      1: 0,
+      2: 0
+    },
+    firstHalfWrongCount: 0,
+    comboActive: false,
+    comboCapturedIds: [],
+    recentlyCapturedId: null,
+    recentlyFlaggedId: null,
+    liftedFlagIds: [],
+    pendingHexId: null,
+    selectedHexId: null,
+    isSiege: false,
+    siegeStep: 0,
+    currentQuestion: null,
+    lastAnswerWasCorrect: false,
+    timeLeft: 20,
+    timerId: null,
+    blinkTimeoutId: null,
+    usedNormalIds: new Set(),
+    usedSiegeIds: new Set()
+  };
+  questionModal.classList.remove("open");
+  infoModal.classList.remove("open");
+  renderAll();
+}
+function getOpponent(p) {
+  return p === 1 ? 2 : 1;
+}
+function getPlayerName(p) {
+  return p === 1 ? "1. Oyuncu (Mavi oyuncu)" : "2. Oyuncu (Turuncu oyuncu)";
+}
+function hasRemainingNeutralHexes() {
+  return (Object.values(state.owners).some(function (owner) {
+    return owner === null;
+  }));
+}
+function getControlledHexIds(player) {
+  var controlled = new Set();
+  HEX_LAYOUT.forEach(function (h) {
+    if (state.owners[h.id] === player)
+      controlled.add(h.id);
+  });
+  if (player === state.currentPlayer && state.comboActive) {
+    state.comboCapturedIds.forEach(function (id) {
+      return controlled.add(id);
+    });
+  }
+  return controlled;
+}
+function getSelectableHexIds() {
+  if (state.phase !== "SELECT")
+    return new Set();
+  var myControlledIds = getControlledHexIds(state.currentPlayer);
+  var myHexes = HEX_LAYOUT.filter(function (h) {
+    return myControlledIds.has(h.id);
+  });
+  var neutralExists = hasRemainingNeutralHexes();
+  var selectable = new Set();
+  HEX_LAYOUT.forEach(function (candidate) {
+    if (myControlledIds.has(candidate.id))
+      return;
+    var owner = state.owners[candidate.id];
+    if (state.half === 1 || neutralExists) {
+      if (owner !== null)
+        return;
+    }
+    var isAdjacent = myHexes.some(function (mine) {
+      return axialDistance(mine, candidate) === 1;
+    });
+    if (isAdjacent) {
+      selectable.add(candidate.id);
+    }
+  });
+  return selectable;
+}
+function create3DCastleElement(cx, cy, owner) {
+  var ns = SVG_NS;
+  var g = document.createElementNS(ns, "g");
+  g.setAttribute("pointer-events", "none");
+  var wallFront = owner === 1 ? "#dbeafe" : "#ffedd5";
+  var wallSide = owner === 1 ? "#93c5fd" : "#fdba74";
+  var roofColor = owner === 1 ? "#1e3a8a" : "#7c2d12";
+  var flagColor = owner === 1 ? "#38bdf8" : "#facc15";
+  var shadow = document.createElementNS(ns, "ellipse");
+  shadow.setAttribute("cx", cx);
+  shadow.setAttribute("cy", cy + 16);
+  shadow.setAttribute("rx", 25);
+  shadow.setAttribute("ry", 10);
+  shadow.setAttribute("fill", "rgba(0, 0, 0, 0.45)");
+  g.appendChild(shadow);
+  var leftWall = document.createElementNS(ns, "polygon");
+  leftWall.setAttribute("points", cx - 17 + "," + (cy - 14) + " " + cx + "," + (cy - 7) + " " + cx + "," + (cy + 16) + " " + (cx - 17) + "," + (cy + 9));
+  leftWall.setAttribute("fill", wallFront);
+  leftWall.setAttribute("stroke", "#0f172a");
+  leftWall.setAttribute("stroke-width", "1.2");
+  g.appendChild(leftWall);
+  var rightWall = document.createElementNS(ns, "polygon");
+  rightWall.setAttribute("points", cx + "," + (cy - 7) + " " + (cx + 17) + "," + (cy - 14) + " " + (cx + 17) + "," + (cy + 9) + " " + cx + "," + (cy + 16));
+  rightWall.setAttribute("fill", wallSide);
+  rightWall.setAttribute("stroke", "#0f172a");
+  rightWall.setAttribute("stroke-width", "1.2");
+  g.appendChild(rightWall);
+  var gate = document.createElementNS(ns, "path");
+  gate.setAttribute("d", "M " + (cx - 10) + " " + (cy + 12) + " L " + (cx - 10) + " " + (cy + 4) + " Q " + (cx - 7) + " " + (cy + 1) + " " + (cx - 4) + " " + (cy + 4) + " L " + (cx - 4) + " " + (cy + 14) + " Z");
+  gate.setAttribute("fill", "#0f172a");
+  g.appendChild(gate);
+  var crownTop = document.createElementNS(ns, "polygon");
+  crownTop.setAttribute("points", cx + "," + (cy - 23) + " " + (cx + 20) + "," + (cy - 15) + " " + cx + "," + (cy - 7) + " " + (cx - 20) + "," + (cy - 15));
+  crownTop.setAttribute("fill", "url(#gradGoldTower)");
+  crownTop.setAttribute("stroke", "#0f172a");
+  crownTop.setAttribute("stroke-width", "1.2");
+  g.appendChild(crownTop);
+  var spireLeft = document.createElementNS(ns, "polygon");
+  spireLeft.setAttribute("points", cx + "," + (cy - 36) + " " + (cx - 11) + "," + (cy - 16) + " " + cx + "," + (cy - 12));
+  spireLeft.setAttribute("fill", roofColor);
+  g.appendChild(spireLeft);
+  var spireRight = document.createElementNS(ns, "polygon");
+  spireRight.setAttribute("points", cx + "," + (cy - 36) + " " + (cx + 11) + "," + (cy - 16) + " " + cx + "," + (cy - 12));
+  spireRight.setAttribute("fill", "#0f172a");
+  spireRight.setAttribute("opacity", "0.75");
+  g.appendChild(spireRight);
+  var pole = document.createElementNS(ns, "line");
+  pole.setAttribute("x1", cx);
+  pole.setAttribute("y1", cy - 36);
+  pole.setAttribute("x2", cx);
+  pole.setAttribute("y2", cy - 47);
+  pole.setAttribute("stroke", "#f8fafc");
+  pole.setAttribute("stroke-width", "2");
+  g.appendChild(pole);
+  var flag = document.createElementNS(ns, "polygon");
+  flag.setAttribute("points", cx + "," + (cy - 47) + " " + (cx + 13) + "," + (cy - 43) + " " + cx + "," + (cy - 39));
+  flag.setAttribute("fill", flagColor);
+  g.appendChild(flag);
+  return g;
+}
+function create3DFlagElement(cx, cy, flagOwner, animateFlag, liftFlag) {
+  var ns = SVG_NS;
+  var g = document.createElementNS(ns, "g");
+  g.setAttribute("pointer-events", "none");
+  if (liftFlag) {
+    g.classList.add("flag-lifted-anim");
+  } else if (animateFlag) {
+    g.classList.add("flag-planted-anim");
+  }
+  var clothMain = flagOwner === 1 ? "#3b82f6" : "#f97316";
+  var clothLight = flagOwner === 1 ? "#93c5fd" : "#fed7aa";
+  var baseShadow = document.createElementNS(ns, "ellipse");
+  baseShadow.setAttribute("cx", cx);
+  baseShadow.setAttribute("cy", cy + 4);
+  baseShadow.setAttribute("rx", 11);
+  baseShadow.setAttribute("ry", 5);
+  baseShadow.setAttribute("fill", "rgba(0, 0, 0, 0.5)");
+  g.appendChild(baseShadow);
+  var baseDisc = document.createElementNS(ns, "ellipse");
+  baseDisc.setAttribute("cx", cx);
+  baseDisc.setAttribute("cy", cy + 2);
+  baseDisc.setAttribute("rx", 8);
+  baseDisc.setAttribute("ry", 3.8);
+  baseDisc.setAttribute("fill", "#facc15");
+  baseDisc.setAttribute("stroke", "#0f172a");
+  baseDisc.setAttribute("stroke-width", "1.2");
+  g.appendChild(baseDisc);
+  var pole = document.createElementNS(ns, "line");
+  pole.setAttribute("x1", cx);
+  pole.setAttribute("y1", cy + 2);
+  pole.setAttribute("x2", cx);
+  pole.setAttribute("y2", cy - 34);
+  pole.setAttribute("stroke", "#f8fafc");
+  pole.setAttribute("stroke-width", "3");
+  pole.setAttribute("stroke-linecap", "round");
+  g.appendChild(pole);
+  var finial = document.createElementNS(ns, "circle");
+  finial.setAttribute("cx", cx);
+  finial.setAttribute("cy", cy - 35);
+  finial.setAttribute("r", 3);
+  finial.setAttribute("fill", "#facc15");
+  g.appendChild(finial);
+  var cloth = document.createElementNS(ns, "path");
+  cloth.setAttribute("d", "M " + (cx + 1.5) + " " + (cy - 33) + " Q " + (cx + 14) + " " + (cy - 37) + " " + (cx + 26) + " " + (cy - 30) + " L " + (cx + 22) + " " + (cy - 22) + " L " + (cx + 27) + " " + (cy - 15) + " Q " + (cx + 14) + " " + (cy - 21) + " " + (cx + 1.5) + " " + (cy - 17) + " Z");
+  cloth.setAttribute("fill", clothMain);
+  cloth.setAttribute("stroke", clothLight);
+  cloth.setAttribute("stroke-width", "1.5");
+  g.appendChild(cloth);
+  return g;
+}
+function renderMap() {
+  mapLayerSvg.innerHTML = "";
+  var selectableSet = getSelectableHexIds();
+  var comboSet = new Set(state.comboCapturedIds);
+  var liftedSet = new Set(state.liftedFlagIds);
+  var sortedHexes = [].concat(HEX_LAYOUT).sort(function (a, b) {
+    var pa = axialToPixel(a.q, a.r);
+    var pb = axialToPixel(b.q, b.r);
+    return pa.y - pb.y;
+  });
+  sortedHexes.forEach(function (hex) {
+    var {x, y} = axialToPixel(hex.q, hex.r);
+    var surfaceOwner = state.owners[hex.id];
+    var flagOwner = state.flags[hex.id];
+    var isSelectable = selectableSet.has(hex.id);
+    var isCastleTarget = isSelectable && hex.castleOf === getOpponent(state.currentPlayer);
+    var isComboRisk = comboSet.has(hex.id) && state.comboActive;
+    var isJustCaptured = state.recentlyCapturedId === hex.id;
+    var isJustFlagged = state.recentlyFlaggedId === hex.id;
+    var isLiftingFlag = liftedSet.has(hex.id);
+    var isPendingGold = state.phase === "BLINK_WAIT" && state.pendingHexId === hex.id;
+    var topVerts = getHexVertices(x, y, HEX_SIZE - 2.5);
+    var botVerts = getHexVertices(x, y + HEX_DEPTH, HEX_SIZE - 2.5);
+    var g = document.createElementNS(SVG_NS, "g");
+    g.classList.add("hex-group");
+    if (isSelectable)
+      g.classList.add("selectable");
+    if (isJustCaptured)
+      g.classList.add("just-captured");
+    var dropShadow = document.createElementNS(SVG_NS, "polygon");
+    var shadowVerts = getHexVertices(x, y + HEX_DEPTH + 6, HEX_SIZE - 1);
+    dropShadow.setAttribute("points", vertsToPoints(shadowVerts));
+    dropShadow.setAttribute("fill", "rgba(0, 0, 0, 0.45)");
+    g.appendChild(dropShadow);
+    var sideColors = surfaceOwner === 1 ? [
+      "#1e40af",
+      "#172554",
+      "#1d4ed8"
+    ] : surfaceOwner === 2 ? [
+      "#9a3412",
+      "#7c2d12",
+      "#c2410c"
+    ] : [
+      "#1e293b",
+      "#0f172a",
+      "#334155"
+    ];
+    var frontEdges = [
+      [
+        0,
+        1,
+        sideColors[0]
+      ],
+      [
+        1,
+        2,
+        sideColors[1]
+      ],
+      [
+        2,
+        3,
+        sideColors[2]
+      ]
+    ];
+    frontEdges.forEach(function (pair) {
+      var i1 = pair[0], i2 = pair[1], fillCol = pair[2];
+      var face = document.createElementNS(SVG_NS, "polygon");
+      var pts = topVerts[i1].x.toFixed(1) + "," + topVerts[i1].y.toFixed(1) + " " + (topVerts[i2].x.toFixed(1) + "," + topVerts[i2].y.toFixed(1) + " ") + (botVerts[i2].x.toFixed(1) + "," + botVerts[i2].y.toFixed(1) + " ") + (botVerts[i1].x.toFixed(1) + "," + botVerts[i1].y.toFixed(1));
+      face.setAttribute("points", pts);
+      face.setAttribute("fill", fillCol);
+      face.setAttribute("stroke", "#090d16");
+      face.setAttribute("stroke-width", "1.2");
+      face.classList.add("hex-side");
+      g.appendChild(face);
+    });
+    var topPoly = document.createElementNS(SVG_NS, "polygon");
+    topPoly.setAttribute("points", vertsToPoints(topVerts));
+    topPoly.classList.add("hex-top");
+    if (surfaceOwner === 1) {
+      topPoly.setAttribute("fill", "url(#gradP1Top)");
+      topPoly.setAttribute("stroke", "#93c5fd");
+    } else if (surfaceOwner === 2) {
+      topPoly.setAttribute("fill", "url(#gradP2Top)");
+      topPoly.setAttribute("stroke", "#fdba74");
+    } else {
+      topPoly.setAttribute("fill", "url(#gradNeutralTop)");
+      topPoly.setAttribute("stroke", "#64748b");
+    }
+    if (isSelectable) {
+      topPoly.classList.add("selectable");
+      topPoly.classList.add(state.currentPlayer === 1 ? "p1-select" : "p2-select");
+    }
+    if (isCastleTarget)
+      topPoly.classList.add("castle-target");
+    if (isComboRisk)
+      topPoly.classList.add("combo-risk");
+    if (isPendingGold)
+      topPoly.classList.add("pending-gold");
+    if (isSelectable) {
+      g.addEventListener("click", function () {
+        return handleHexSelect(hex);
+      });
+    }
+    g.appendChild(topPoly);
+    var bevelVerts = getHexVertices(x, y, HEX_SIZE - 7);
+    var bevelPoly = document.createElementNS(SVG_NS, "polygon");
+    bevelPoly.setAttribute("points", vertsToPoints(bevelVerts));
+    bevelPoly.classList.add("hex-bevel");
+    g.appendChild(bevelPoly);
+    if (hex.castleOf) {
+      var castle3D = create3DCastleElement(x, y - 2, hex.castleOf);
+      g.appendChild(castle3D);
+      var lbl = document.createElementNS(SVG_NS, "text");
+      lbl.setAttribute("x", x);
+      lbl.setAttribute("y", y + 28);
+      lbl.classList.add("hex-label");
+      lbl.style.fontSize = "12px";
+      lbl.textContent = hex.castleOf === 1 ? "Mavi Kale" : "Turuncu Kale";
+      g.appendChild(lbl);
+    } else if (flagOwner && state.comboActive || isLiftingFlag) {
+      var displayFlagOwner = flagOwner || state.currentPlayer;
+      var flag3D = create3DFlagElement(x - 6, y + 6, displayFlagOwner, isJustFlagged, isLiftingFlag);
+      g.appendChild(flag3D);
+      var lbl = document.createElementNS(SVG_NS, "text");
+      lbl.setAttribute("x", x);
+      lbl.setAttribute("y", y + 23);
+      lbl.classList.add("hex-label");
+      lbl.style.fontSize = "12px";
+      lbl.textContent = isComboRisk ? hex.label + " (KOMBO)" : hex.label;
+      if (isComboRisk)
+        lbl.style.fill = "#fef08a";
+      g.appendChild(lbl);
+    } else {
+      var lbl = document.createElementNS(SVG_NS, "text");
+      lbl.setAttribute("x", x);
+      lbl.setAttribute("y", y);
+      lbl.classList.add("hex-label");
+      lbl.textContent = hex.label;
+      g.appendChild(lbl);
+    }
+    mapLayerSvg.appendChild(g);
+  });
+}
+function renderHud() {
+  var p1Count = 0;
+  var p2Count = 0;
+  var neutralCount = 0;
+  Object.values(state.owners).forEach(function (v) {
+    if (v === 1)
+      p1Count++;
+    else if (v === 2)
+      p2Count++;
+    else
+      neutralCount++;
+  });
+  p1ScoreEl.textContent = p1Count;
+  p2ScoreEl.textContent = p2Count;
+  var maxTurnsInHalf = state.half === 1 ? FIRST_HALF_TURNS : SECOND_HALF_TURNS;
+  turnCounterEl.textContent = state.half + ". Yarı Tur: " + Math.min(state.turn, maxTurnsInHalf) + " / " + maxTurnsInHalf;
+  if (state.half === 1) {
+    phasePillEl.textContent = "1. Yarı: Tarafsız (" + neutralCount + " kaldı)";
+    phasePillEl.classList.remove("war-mode");
+  } else {
+    phasePillEl.textContent = "2. Yarı: Savaş Açık!";
+    phasePillEl.classList.add("war-mode");
+  }
+  p1CardEl.classList.toggle("active", state.currentPlayer === 1);
+  p2CardEl.classList.toggle("active", state.currentPlayer === 2);
+  startTurnBtn.classList.remove("p1-turn", "p2-turn");
+  startTurnBtn.classList.add(state.currentPlayer === 1 ? "p1-turn" : "p2-turn");
+  if (state.comboActive && state.comboCapturedIds.length > 0) {
+    comboBadgeEl.classList.add("active");
+    comboCountEl.textContent = state.comboCapturedIds.length;
+  } else {
+    comboBadgeEl.classList.remove("active");
+  }
+  var subTurnInfo = state.movesInCurrentTurn === 0 ? "(Turun 1. Hamlesi)" : "(Turun 2. Hamlesi)";
+  if (state.phase === "GAMEOVER") {
+    startTurnBtn.disabled = false;
+    startTurnBtn.style.display = "inline-block";
+    startTurnBtn.textContent = "Yeni Oyun";
+    endComboBtn.classList.remove("visible");
+    statusTextEl.innerHTML = "Oyun sona erdi. Haritanın son halini inceleyebilir veya alttaki <strong>Yeni Oyun</strong> tuşuna basabilirsiniz.";
+  } else if (state.phase === "PREP") {
+    startTurnBtn.disabled = false;
+    startTurnBtn.style.display = "inline-block";
+    startTurnBtn.textContent = getPlayerName(state.currentPlayer) + " \u2014 Hamleye Başla";
+    endComboBtn.classList.remove("visible");
+    statusTextEl.innerHTML = "<strong>" + getPlayerName(state.currentPlayer) + "</strong> sırası " + subTurnInfo + ". Stratejinizi belirleyin ve hazır olduğunuzda butona basın.";
+  } else if (state.phase === "BLINK_WAIT") {
+    startTurnBtn.style.display = "none";
+    endComboBtn.classList.remove("visible");
+    var targetHex = HEX_LAYOUT.find(function (h) {
+      return h.id === state.pendingHexId;
+    });
+    statusTextEl.innerHTML = "\u2728 <strong>" + (targetHex ? targetHex.label : "Bölge") + "</strong> seçildi, soru hazırlanıyor...";
+  } else if (state.phase === "SELECT") {
+    startTurnBtn.style.display = "none";
+    if (state.comboActive) {
+      endComboBtn.classList.add("visible");
+      statusTextEl.innerHTML = "\u26A1 <strong>Kombo Modu (" + getPlayerName(state.currentPlayer) + "):</strong> Bayrak dikilen bölgelerin yüzeyini kalıcı olarak renginize çevirmek ve bayrakları kaldırmak için <strong>Komboyu Bitir</strong>'e basın; ya da devam edip yeni rakip bölge seçin!";
+    } else if (state.half === 1) {
+      endComboBtn.classList.remove("visible");
+      statusTextEl.innerHTML = "<strong>" + getPlayerName(state.currentPlayer) + " " + subTurnInfo + " (1. Yarı):</strong> Sınırınızdaki tarafsız bölgelerden birini seçin.";
+    } else {
+      endComboBtn.classList.remove("visible");
+      statusTextEl.innerHTML = "\u2694️ <strong>" + getPlayerName(state.currentPlayer) + " " + subTurnInfo + " (2. Yarı):</strong> Rakip bölgelere saldırıp bayrak dikebilir veya rakip ana kalesini (3 zor soru - 30sn) kuşatabilirsiniz.";
+    }
+  } else {
+    startTurnBtn.disabled = true;
+    endComboBtn.classList.remove("visible");
+  }
+}
+function renderAll() {
+  renderMap();
+  renderHud();
+}
+function triggerCaptureAnimation(hexId) {
+  state.recentlyCapturedId = hexId;
+  renderAll();
+  setTimeout(function () {
+    if (state.recentlyCapturedId === hexId) {
+      state.recentlyCapturedId = null;
+      renderMap();
+    }
+  }, 1000);
+}
+function triggerFlagAnimation(hexId) {
+  state.recentlyFlaggedId = hexId;
+  renderAll();
+  setTimeout(function () {
+    if (state.recentlyFlaggedId === hexId) {
+      state.recentlyFlaggedId = null;
+      renderMap();
+    }
+  }, 950);
+}
+function triggerFlagLiftAnimation(hexIds) {
+  state.liftedFlagIds = [].concat(hexIds);
+  renderAll();
+  setTimeout(function () {
+    state.liftedFlagIds = [];
+    renderMap();
+  }, 780);
+}
+function startTurnPhase() {
+  if (state.phase === "GAMEOVER") {
+    initGame();
+    return;
+  }
+  if (state.phase !== "PREP")
+    return;
+  state.phase = "SELECT";
+  var selectable = getSelectableHexIds();
+  if (selectable.size === 0) {
+    statusTextEl.innerHTML = "<strong>" + getPlayerName(state.currentPlayer) + "</strong> için seçilebilir komşu kalmadı, sıra diğer oyuncuya geçiyor...";
+    renderAll();
+    setTimeout(function () {
+      return completePlayerMove();
+    }, 1200);
+    return;
+  }
+  renderAll();
+}
+function finishComboSafely() {
+  if (!state.comboActive)
+    return;
+  var finalizedIds = [].concat(state.comboCapturedIds);
+  finalizedIds.forEach(function (id) {
+    state.owners[id] = state.currentPlayer;
+    state.flags[id] = null;
+  });
+  state.comboActive = false;
+  state.comboCapturedIds = [];
+  if (finalizedIds.length > 0) {
+    state.recentlyCapturedId = finalizedIds[finalizedIds.length - 1];
+    triggerFlagLiftAnimation(finalizedIds);
+    setTimeout(function () {
+      if (state.recentlyCapturedId === finalizedIds[finalizedIds.length - 1]) {
+        state.recentlyCapturedId = null;
+        renderMap();
+      }
+    }, 1000);
+  }
+  completePlayerMove();
+}
+function handleHexSelect(hex) {
+  if (state.phase !== "SELECT")
+    return;
+  var selectable = getSelectableHexIds();
+  if (!selectable.has(hex.id))
+    return;
+  state.phase = "BLINK_WAIT";
+  state.pendingHexId = hex.id;
+  state.selectedHexId = hex.id;
+  state.isSiege = hex.castleOf === getOpponent(state.currentPlayer);
+  state.siegeStep = 0;
+  renderAll();
+  clearTimeout(state.blinkTimeoutId);
+  state.blinkTimeoutId = setTimeout(function () {
+    if (state.phase !== "BLINK_WAIT" || state.pendingHexId !== hex.id)
+      return;
+    state.pendingHexId = null;
+    openQuestionModal(pickQuestion(state.isSiege));
+  }, 2200);
+}
+function pickQuestion(isSiege) {
+  var pool = isSiege ? SIEGE_QUESTIONS : NORMAL_QUESTIONS;
+  var usedSet = isSiege ? state.usedSiegeIds : state.usedNormalIds;
+  var availableIndices = [];
+  for (var i = 0; i < pool.length; i++) {
+    if (!usedSet.has(i))
+      availableIndices.push(i);
+  }
+  var chosenIdx = availableIndices.length === 0 ? 0 : availableIndices[Math.floor(Math.random() * availableIndices.length)];
+  if (availableIndices.length > 0) {
+    usedSet.add(chosenIdx);
+  }
+  var baseQ = pool[chosenIdx];
+  var indexedOpts = baseQ.opts.map(function (text, idx) {
+    return ({
+      text,
+      isCorrect: idx === baseQ.ans
+    });
+  });
+  for (var i = indexedOpts.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = indexedOpts[i];
+    indexedOpts[i] = indexedOpts[j];
+    indexedOpts[j] = tmp;
+  }
+  var shuffledAns = indexedOpts.findIndex(function (item) {
+    return item.isCorrect;
+  });
+  return ({
+    q: baseQ.q,
+    opts: indexedOpts.map(function (item) {
+      return item.text;
+    }),
+    ans: shuffledAns,
+    exp: baseQ.exp
+  });
+}
+function openQuestionModal(qObj) {
+  state.phase = "QUESTION";
+  state.currentQuestion = qObj;
+  state.timeLeft = state.isSiege ? 30 : 20;
+  correctStampEl.classList.remove("visible");
+  explanationBoxEl.classList.remove("visible");
+  modalFooterEl.style.display = "none";
+  continueBtnEl.classList.remove("danger-btn");
+  var targetHex = HEX_LAYOUT.find(function (h) {
+    return h.id === state.selectedHexId;
+  });
+  var wasOpponentOwned = state.owners[state.selectedHexId] === getOpponent(state.currentPlayer);
+  if (state.isSiege) {
+    targetBadgeEl.textContent = "Ana Kale Kuşatması \u2014 30 sn (" + targetHex.label + ")";
+    targetBadgeEl.classList.add("siege");
+    siegeProgressEl.classList.add("active");
+    updateSiegeShields();
+  } else {
+    targetBadgeEl.textContent = wasOpponentOwned ? "Rakip Bölge Saldırısı \u2014 20 sn (" + targetHex.label + ")" : "Tarafsız Bölge Fethi \u2014 20 sn (" + targetHex.label + ")";
+    targetBadgeEl.classList.remove("siege");
+    siegeProgressEl.classList.remove("active");
+  }
+  questionTextEl.textContent = qObj.q;
+  optionsGridEl.innerHTML = "";
+  var letters = [
+    "A",
+    "B",
+    "C",
+    "D"
+  ];
+  qObj.opts.forEach(function (optText, idx) {
+    var btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerHTML = "<span class=\"option-letter\">" + letters[idx] + "</span><span>" + optText + "</span>";
+    btn.addEventListener("click", function () {
+      return handleAnswer(idx);
+    });
+    optionsGridEl.appendChild(btn);
+  });
+  updateTimerDisplay();
+  clearInterval(state.timerId);
+  state.timerId = setInterval(function () {
+    state.timeLeft--;
+    updateTimerDisplay();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerId);
+      handleAnswer(-1);
+    }
+  }, 1000);
+  questionModal.classList.add("open");
+}
+function updateSiegeShields() {
+  for (var i = 1; i <= 3; i++) {
+    var slot = document.getElementById("shield" + i);
+    slot.classList.toggle("cleared", i <= state.siegeStep);
+  }
+}
+function updateTimerDisplay() {
+  timerBoxEl.textContent = state.timeLeft + "s";
+  timerBoxEl.classList.toggle("urgent", state.timeLeft <= 7);
+}
+function handleAnswer(selectedIdx) {
+  clearInterval(state.timerId);
+  var qObj = state.currentQuestion;
+  var allBtns = optionsGridEl.querySelectorAll(".option-btn");
+  allBtns.forEach(function (b) {
+    return b.disabled = true;
+  });
+  var isCorrect = selectedIdx === qObj.ans;
+  state.lastAnswerWasCorrect = isCorrect;
+  state.phase = "RESULT_WAIT";
+  if (!isCorrect && state.half === 1) {
+    state.firstHalfWrongCount++;
+  }
+  allBtns.forEach(function (btn, idx) {
+    if (idx === qObj.ans)
+      btn.classList.add("correct");
+    if (idx === selectedIdx && idx !== qObj.ans)
+      btn.classList.add("wrong");
+  });
+  if (isCorrect) {
+    showCorrectResult();
+  } else {
+    showWrongResult(selectedIdx === -1);
+  }
+}
+function showCorrectResult() {
+  explanationBoxEl.classList.remove("visible");
+  correctStampEl.classList.add("visible");
+  if (state.isSiege) {
+    state.siegeStep++;
+    updateSiegeShields();
+    if (state.siegeStep < 3) {
+      correctStampTextEl.textContent = "Doğru! Ana Kale Kuşatması: " + state.siegeStep + "/3 Aşama Tamamlandı.";
+      continueBtnEl.textContent = state.siegeStep + 1 + ". Kuşatma Sorusuna Geç";
+      continueBtnEl.classList.remove("danger-btn");
+    } else {
+      correctStampTextEl.textContent = "3/3 Doğru! Rakip Ana Kale Düşürüldü ve Tüm Harita Ele Geçirildi!";
+      continueBtnEl.textContent = "Zaferi Gör ve Kapat";
+      continueBtnEl.classList.remove("danger-btn");
+    }
+  } else {
+    var wasOpponentOwned = state.owners[state.selectedHexId] === getOpponent(state.currentPlayer);
+    if (wasOpponentOwned) {
+      correctStampTextEl.textContent = "Doğru Cevap! Bölgeye Bayrak Dikildi \u2014 Kombo Devam Edebilir veya Bitirilebilir.";
+    } else {
+      correctStampTextEl.textContent = "Doğru Cevap! Bölge Kalıcı Olarak Ele Geçirildi.";
+    }
+    continueBtnEl.textContent = "Devam Et";
+    continueBtnEl.classList.remove("danger-btn");
+  }
+  modalFooterEl.style.display = "flex";
+}
+function showWrongResult(isTimeout) {
+  correctStampEl.classList.remove("visible");
+  var letters = [
+    "A",
+    "B",
+    "C",
+    "D"
+  ];
+  var correctText = letters[state.currentQuestion.ans] + ") " + state.currentQuestion.opts[state.currentQuestion.ans];
+  explanationTitleEl.textContent = isTimeout ? "Süre Doldu! Doğru Cevap: " + correctText : "Yanlış Cevap! Doğru Cevap: " + correctText;
+  explanationBodyEl.textContent = state.currentQuestion.exp;
+  explanationBoxEl.classList.add("visible");
+  continueBtnEl.textContent = "Anladım, Kapat";
+  continueBtnEl.classList.add("danger-btn");
+  modalFooterEl.style.display = "flex";
+}
+function onContinueAfterAnswer() {
+  questionModal.classList.remove("open");
+  if (!state.lastAnswerWasCorrect) {
+    if (state.comboActive && state.comboCapturedIds.length > 0) {
+      var failedFlagIds = [].concat(state.comboCapturedIds);
+      failedFlagIds.forEach(function (id) {
+        state.flags[id] = null;
+      });
+      state.comboActive = false;
+      state.comboCapturedIds = [];
+      triggerFlagLiftAnimation(failedFlagIds);
+    }
+    completePlayerMove();
+    return;
+  }
+  if (state.isSiege) {
+    if (state.siegeStep < 3) {
+      openQuestionModal(pickQuestion(true));
+      return;
+    }
+    var winner = state.currentPlayer;
+    HEX_LAYOUT.forEach(function (h) {
+      state.owners[h.id] = winner;
+      state.flags[h.id] = null;
+    });
+    state.comboActive = false;
+    state.comboCapturedIds = [];
+    triggerCaptureAnimation(state.selectedHexId);
+    finishGame(winner, true);
+    return;
+  }
+  var targetId = state.selectedHexId;
+  var wasOpponentOwned = state.owners[targetId] === getOpponent(state.currentPlayer);
+  if (wasOpponentOwned) {
+    state.comboActive = true;
+    state.flags[targetId] = state.currentPlayer;
+    if (!state.comboCapturedIds.includes(targetId)) {
+      state.comboCapturedIds.push(targetId);
+    }
+    state.phase = "SELECT";
+    triggerFlagAnimation(targetId);
+  } else {
+    state.owners[targetId] = state.currentPlayer;
+    if (state.half === 1) {
+      state.firstHalfCaptured[state.currentPlayer]++;
+    }
+    triggerCaptureAnimation(targetId);
+    completePlayerMove();
+  }
+}
+function completePlayerMove() {
+  state.movesInCurrentTurn++;
+  if (state.movesInCurrentTurn < 2) {
+    state.currentPlayer = getOpponent(state.currentPlayer);
+    state.phase = "PREP";
+    renderAll();
+    return;
+  }
+  state.movesInCurrentTurn = 0;
+  if (state.half === 1) {
+    if (state.turn < FIRST_HALF_TURNS) {
+      state.turn++;
+      state.currentPlayer = state.startingPlayer;
+      state.phase = "PREP";
+      renderAll();
+    } else {
+      resolveFirstHalfEnd();
+    }
+  } else {
+    if (state.turn < SECOND_HALF_TURNS) {
+      state.turn++;
+      state.currentPlayer = state.startingPlayer;
+      state.phase = "PREP";
+      renderAll();
+    } else {
+      finishGame(null, false);
+    }
+  }
+}
+function resolveFirstHalfEnd() {
+  var c1 = state.firstHalfCaptured[1];
+  var c2 = state.firstHalfCaptured[2];
+  var halfLeader;
+  if (c1 > c2) {
+    halfLeader = 1;
+  } else if (c2 > c1) {
+    halfLeader = 2;
+  } else {
+    halfLeader = state.firstHalfWrongCount % 2 === 0 ? 1 : 2;
+  }
+  var trailingPlayer = getOpponent(halfLeader);
+  var leaderOwned = HEX_LAYOUT.filter(function (h) {
+    return state.owners[h.id] === halfLeader;
+  });
+  var trailingOwned = HEX_LAYOUT.filter(function (h) {
+    return state.owners[h.id] === trailingPlayer;
+  });
+  var neutralHexes = HEX_LAYOUT.filter(function (h) {
+    return state.owners[h.id] === null;
+  });
+  var leaderBonusCount = 0;
+  var trailingBonusCount = 0;
+  var sharedContestedCount = 0;
+  neutralHexes.forEach(function (nh) {
+    var adjToLeader = leaderOwned.some(function (lh) {
+      return axialDistance(lh, nh) === 1;
+    });
+    var adjToTrailing = trailingOwned.some(function (th) {
+      return axialDistance(th, nh) === 1;
+    });
+    if (adjToLeader && adjToTrailing) {
+      state.owners[nh.id] = halfLeader;
+      sharedContestedCount++;
+    } else if (!adjToLeader && !adjToTrailing) {
+      state.owners[nh.id] = halfLeader;
+      leaderBonusCount++;
+    } else if (adjToTrailing && !adjToLeader) {
+      state.owners[nh.id] = trailingPlayer;
+      trailingBonusCount++;
+    } else {
+      state.owners[nh.id] = halfLeader;
+      leaderBonusCount++;
+    }
+  });
+  state.half = 2;
+  state.turn = 1;
+  state.movesInCurrentTurn = 0;
+  state.currentPlayer = state.startingPlayer;
+  state.phase = "PREP";
+  renderAll();
+  infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#38bdf8;\">1. Yarı Sona Erdi \u2014 Savaş Dönemi Başlıyor!</h2>\n    <p style=\"line-height:1.55; color:#e2e8f0;\">\n      İlk yarıda alınan tarafsız bölgeler: <strong>1. Oyuncu (Mavi oyuncu): " + c1 + "</strong> | <strong>2. Oyuncu (Turuncu oyuncu): " + c2 + "</strong>.<br>\n      İlk yarıyı önde tamamlayan taraf: <strong>" + getPlayerName(halfLeader) + "</strong>.\n    </p>\n    <ul style=\"line-height:1.65; color:#cbd5e1;\">\n      <li><strong>Önde tamamlayan oyuncunun payı:</strong> Kendine ve rakibine komşu olmayan tarafsız bölgelerden <strong>" + leaderBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Geride kalan oyuncunun payı:</strong> Kendine komşu olan tarafsız bölgelerden <strong>" + trailingBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Her iki tarafa komşu ortak bölgeler:</strong> <strong>" + sharedContestedCount + "</strong> ortak bölge, ilk yarıyı önde tamamlayan <strong>" + getPlayerName(halfLeader) + "</strong>'a verildi.</li>\n    </ul>\n    <p style=\"color:#fde047; font-weight:700;\">2. Yarı (14 Tur) başladı! Artık rakip bölgelere saldırabilir ve rakip ana kaleyi kuşatabilirsiniz.</p>\n  ";
+  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn\" onclick=\"closeInfoModal()\">2. Yarıya Başla</button>\n    </div>\n  ";
+  infoModal.classList.add("open");
+}
+function finishGame(forcedWinner, byCastleCapture) {
+  clearInterval(state.timerId);
+  clearTimeout(state.blinkTimeoutId);
+  state.phase = "GAMEOVER";
+  renderAll();
+  var p1Count = 0;
+  var p2Count = 0;
+  Object.values(state.owners).forEach(function (v) {
+    if (v === 1)
+      p1Count++;
+    else if (v === 2)
+      p2Count++;
+  });
+  var winnerText = "";
+  var reasonText = "";
+  if (byCastleCapture && forcedWinner) {
+    winnerText = getPlayerName(forcedWinner) + " Kazandı!";
+    reasonText = "Rakip Ana Kale 3/3 kuşatma sorusuyla düşürüldü \u2014 tüm 19 bölge kazanan tarafa geçti (19 - 0)!";
+  } else if (p1Count > p2Count) {
+    winnerText = "1. Oyuncu (Mavi oyuncu) Kazandı!";
+    reasonText = "22 turluk mücadele sonunda en fazla bölgeye sahip oldu.";
+  } else if (p2Count > p1Count) {
+    winnerText = "2. Oyuncu (Turuncu oyuncu) Kazandı!";
+    reasonText = "22 turluk mücadele sonunda en fazla bölgeye sahip oldu.";
+  } else {
+    winnerText = "Dostluk / Berabere!";
+    reasonText = "İki oyuncu da eşit sayıda bölgeye sahip.";
+  }
+  infoModalContentEl.innerHTML = "\n    <div class=\"end-modal-content\">\n      <div class=\"winner-trophy\">\uD83C\uDFC6</div>\n      <div class=\"winner-title\">" + winnerText + "</div>\n      <div style=\"color:#cbd5e1; font-size:1.05rem;\">" + reasonText + "</div>\n      <div class=\"final-scores\">\n        <div class=\"final-box\" style=\"border-color: var(--p1-color);\">\n          <div style=\"font-weight:800; color:#93c5fd;\">1. Oyuncu (Mavi oyuncu)</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p1Count + "</div>\n        </div>\n        <div class=\"final-box\" style=\"border-color: var(--p2-color);\">\n          <div style=\"font-weight:800; color:#fdba74;\">2. Oyuncu (Turuncu oyuncu)</div>\n          <div style=\"font-size:2rem; font-weight:900; margin-top:4px;\">" + p2Count + "</div>\n        </div>\n      </div>\n    </div>\n  ";
+  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\" style=\"justify-content:center;\">\n      <button class=\"continue-btn secondary-btn\" onclick=\"closeInfoModal()\">Haritayı İncele</button>\n      <button class=\"continue-btn\" onclick=\"initGame()\">Yeni Oyun Başlat</button>\n    </div>\n  ";
+  infoModal.classList.add("open");
+}
+function openRulesModal() {
+  infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#38bdf8;\">Oyun Kuralları (Görsel Rehber)</h2>\n    <div class=\"visual-rules-grid\">\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"65,24 95,41 95,75 65,92 35,75 35,41\" fill=\"#1e293b\" stroke=\"#38bdf8\" stroke-width=\"2.5\"/>\n          <text x=\"65\" y=\"62\" fill=\"#f8fafc\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Bölge</text>\n          <path d=\"M106 58 L136 58\" stroke=\"#facc15\" stroke-width=\"3\" stroke-dasharray=\"4 3\"/>\n          <polygon points=\"136,52 148,58 136,64\" fill=\"#facc15\"/>\n          <rect x=\"155\" y=\"34\" width=\"66\" height=\"48\" rx=\"10\" fill=\"#0f172a\" stroke=\"#38bdf8\" stroke-width=\"2\"/>\n          <text x=\"188\" y=\"55\" fill=\"#7dd3fc\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">20 Saniye</text>\n          <text x=\"188\" y=\"72\" fill=\"#cbd5e1\" font-size=\"10\" text-anchor=\"middle\">Biyoloji Sorusu</text>\n        </svg>\n        <h4>1. Hamle & 20 sn Soru</h4>\n        <p>Her turda her oyuncu kendi bölgelerine komşu tek bir hedef seçer ve 20 saniyelik sinir sistemi sorusunu yanıtlar. Yanlışta açıklama gösterilir ve sıra geçer.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <rect x=\"14\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#1e293b\" stroke=\"#64748b\"/>\n          <text x=\"65\" y=\"36\" fill=\"#93c5fd\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı (8 Tur)</text>\n          <text x=\"65\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Sadece Tarafsız Bölgeler</text>\n          <rect x=\"124\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#2a1714\" stroke=\"#f97316\"/>\n          <text x=\"175\" y=\"36\" fill=\"#fdba74\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">2. Yarı (14 Tur)</text>\n          <text x=\"175\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Rakip Bölge & Kale</text>\n          <rect x=\"24\" y=\"72\" width=\"192\" height=\"42\" rx=\"8\" fill=\"#0f172a\" stroke=\"#38bdf8\"/>\n          <text x=\"120\" y=\"90\" fill=\"#f8fafc\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı Sonu Paylaşımı</text>\n          <text x=\"120\" y=\"105\" fill=\"#cbd5e1\" font-size=\"9\" text-anchor=\"middle\">Önde bitiren ayrı ve ortakları alır, gerideki komşusunu alır</text>\n        </svg>\n        <h4>2. İki Yarı & 1. Yarı Sonu</h4>\n        <p>1. yarı (8 tur) sonunda önde bitiren oyuncu ayrı ve ortak komşu tarafsız bölgeleri, geride kalan oyuncu ise kendi komşularını alır. 2. yarıda (14 tur) savaş açılır.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"56,34 80,48 80,76 56,90 32,76 32,48\" fill=\"#ea580c\" stroke=\"#facc15\" stroke-width=\"2.5\" stroke-dasharray=\"5 3\"/>\n          <line x1=\"56\" y1=\"62\" x2=\"56\" y2=\"28\" stroke=\"#f8fafc\" stroke-width=\"2.5\"/>\n          <polygon points=\"57,28 74,33 57,39\" fill=\"#3b82f6\"/>\n          <path d=\"M90 58 L114 58\" stroke=\"#facc15\" stroke-width=\"2.5\"/>\n          <polygon points=\"114,53 124,58 114,63\" fill=\"#facc15\"/>\n          <polygon points=\"164,34 188,48 188,76 164,90 140,76 140,48\" fill=\"#2563eb\" stroke=\"#93c5fd\" stroke-width=\"2.5\"/>\n          <text x=\"164\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">Mavi</text>\n          <text x=\"120\" y=\"112\" fill=\"#fde047\" font-size=\"9.5\" font-weight=\"bold\" text-anchor=\"middle\">Kombo Bitince Bayrak Kalkar, Yüzey Döner</text>\n        </svg>\n        <h4>3. Kombo Bayrak & Yüzey Dönüşümü</h4>\n        <p>2. yarıda rakip bölge alınınca yüzey hemen değişmez, bölgeye 3D bayrak dikilir. Komboyu Bitir deyince bayraklar kalkar ve yüzey kalıcı olarak renge döner; yanlışta bayraklar kalkar.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"68,32 86,44 68,56 50,44\" fill=\"#eab308\" stroke=\"#fef08a\" stroke-width=\"1.5\"/>\n          <polygon points=\"53,48 68,56 68,84 53,76\" fill=\"#fef08a\"/>\n          <polygon points=\"68,56 83,48 83,76 68,84\" fill=\"#ca8a04\"/>\n          <text x=\"152\" y=\"45\" fill=\"#fde047\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">Ana Kale (3/3)</text>\n          <text x=\"152\" y=\"63\" fill=\"#e2e8f0\" font-size=\"10\" text-anchor=\"middle\">3 Zor Soru \u2022 30 sn</text>\n          <text x=\"152\" y=\"81\" fill=\"#86efac\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">Düşerse 19 - 0 Zafer!</text>\n        </svg>\n        <h4>4. Ana Kale Kuşatması</h4>\n        <p>Rakip ana kalesine saldırıldığında 30 saniyelik 3 zor soru sorulur. 3 soruyu da bilirse tüm harita (19 - 0) kazanan oyuncuya geçer; tek yanlışta kuşatma bozulur.</p>\n      </div>\n    </div>\n    <div class=\"rules-credit-footer\">\n      <span class=\"credit-signature\">Mahmud Enes Zilifli tarafından.</span>\n    </div>\n  ";
+  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn\" onclick=\"closeInfoModal()\">Kapat</button>\n    </div>\n  ";
+  infoModal.classList.add("open");
+}
+function closeInfoModal() {
+  infoModal.classList.remove("open");
+}
+function confirmRestart() {
+  infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#f87171;\">Yeni Oyun Başlatılsın mı?</h2>\n    <p style=\"line-height:1.55; color:#e2e8f0;\">\n      Mevcut oyundaki tüm ilerleme ve puanlar sıfırlanacak. Yeni bir oyun başlatmak istediğinize emin misiniz?\n    </p>\n  ";
+  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn secondary-btn\" onclick=\"closeInfoModal()\">Vazgeç</button>\n      <button class=\"continue-btn danger-btn\" onclick=\"initGame()\">Evet, Yeni Oyun</button>\n    </div>\n  ";
+  infoModal.classList.add("open");
+}
+startTurnBtn.addEventListener("click", startTurnPhase);
+endComboBtn.addEventListener("click", finishComboSafely);
+continueBtnEl.addEventListener("click", onContinueAfterAnswer);
+document.getElementById("rulesBtn").addEventListener("click", openRulesModal);
+document.getElementById("restartBtn").addEventListener("click", confirmRestart);
+initGame();</script>
+</body>
+</html>
