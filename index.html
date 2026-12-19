@@ -172,6 +172,13 @@
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 3px;
+    width: 100%;
+  }
+  .turn-pill {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 5px 18px;
+    font-size: clamp(0.9rem, 2vw, 1.05rem);
   }
 
   .turn-pill {
@@ -522,13 +529,14 @@
     background: rgba(3, 7, 18, 0.86);
     backdrop-filter: blur(7px);
     display: none;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     padding: 18px;
+    overflow-y: auto;
     z-index: 100;
   }
 
-  .modal-backdrop.open { display: flex; }
+  .modal-backdrop.open { display: flex; z-index: 400; }
 
   .modal-box {
     position: relative;
@@ -1051,9 +1059,17 @@
 
   /* İsim girme ekranı */
   .name-box {
+    position: relative;
     width: 100%;
     max-width: 860px;
     text-align: center;
+    padding: 46px 0 0;
+  }
+  #nameBackBtn {
+    position: fixed;
+    top: 18px;
+    left: 18px;
+    z-index: 310;
   }
   .name-grid {
     display: flex;
@@ -1172,6 +1188,94 @@
     #themeFab { width: 46px; height: 46px; font-size: 1.15rem; opacity: 0.7; }
     .name-grid { gap: 18px; }
   }
+
+  /* === BÜYÜK YARI ANONSLARI / GERİ BUTONU / LOGO === */
+  .announce-screen {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 320;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    background: rgba(3, 7, 18, 0.42);
+    -webkit-backdrop-filter: blur(9px);
+    backdrop-filter: blur(9px);
+  }
+  .announce-screen.open { display: flex; }
+  .announce-title {
+    font-size: clamp(2rem, 8vw, 5.2rem);
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1.1;
+    color: #ffffff;
+    text-shadow: 0 0 40px rgba(56, 189, 248, 0.55), 0 6px 26px rgba(0, 0, 0, 0.85);
+    margin: 0 0 18px;
+  }
+  .announce-sub {
+    font-size: clamp(0.95rem, 2.1vw, 1.25rem);
+    font-weight: 600;
+    line-height: 1.55;
+    color: #e2e8f0;
+    max-width: 820px;
+    margin: 0 0 26px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+  }
+  .announce-btn {
+    padding: clamp(13px, 2vw, 17px) clamp(34px, 6vw, 58px);
+    border-radius: 16px;
+    border: none;
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: clamp(1rem, 2.3vw, 1.2rem);
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 12px 32px rgba(34, 197, 94, 0.45);
+  }
+  .announce-btn:hover { transform: translateY(-2px); }
+
+  .back-btn {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    border: 2px solid #334155;
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--text-main, #f8fafc);
+    font-family: inherit;
+    font-size: clamp(0.85rem, 1.9vw, 1rem);
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .back-btn:hover { background: #1e293b; }
+  :root[data-theme="mor"] .back-btn { background: rgba(30, 18, 54, 0.9); border-color: #4a3578; }
+  :root[data-theme="yesil"] .back-btn { background: rgba(14, 35, 24, 0.9); border-color: #245239; }
+  .name-box { position: relative; }
+
+  .menu-logo {
+    display: block;
+    width: clamp(84px, 13vw, 132px);
+    height: auto;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    padding: 4px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+  }
+  .how-title {
+    margin: 0 0 4px;
+    font-size: clamp(1.35rem, 3.6vw, 2rem);
+    font-weight: 900;
+    color: var(--text-main, #f8fafc);
+    text-align: center;
+  }
+  .how-wrap { max-width: 1040px; margin: 0 auto; }
 </style>
 </head>
 <body>
@@ -1182,7 +1286,6 @@
   <div class="player-card p1 active" id="p1Card">
     <div class="player-info">
       <div class="player-name"><span class="dot"></span> <span id="p1CardName">1. Oyuncu (Mavi)</span></div>
-      <div class="player-sub">Ana Kale: Sol Uç (3D Kule)</div>
     </div>
     <div class="score-badge" id="p1Score">1</div>
   </div>
@@ -1192,10 +1295,9 @@
       <div class="game-title-wrap">
         <div class="turn-row">
           <div class="turn-pill" id="turnCounter">1. Yarı Tur: 1 / 8</div>
-          <div class="phase-pill" id="phasePill">1. Yarı: Tarafsız (17 kaldı)</div>
         </div>
         <div class="hud-actions">
-          <button class="mini-btn" id="rulesBtn">Kurallar</button>
+          <button class="mini-btn" id="rulesBtn">Nasıl oynanır?</button>
           <button class="mini-btn" id="restartBtn">Yeni Oyun</button>
         </div>
       </div>
@@ -1205,7 +1307,6 @@
   <div class="player-card p2" id="p2Card">
     <div class="player-info">
       <div class="player-name"><span class="dot"></span> <span id="p2CardName">2. Oyuncu (Turuncu)</span></div>
-      <div class="player-sub">Ana Kale: Sağ Uç (3D Kule)</div>
     </div>
     <div class="score-badge" id="p2Score">1</div>
   </div>
@@ -1256,13 +1357,6 @@
     <button class="end-combo-btn" id="endComboBtn">Komboyu Bitir ve Sırayı Devret</button>
   </div>
 
-  <div class="legend">
-    <div class="legend-item"><span class="swatch" style="background: #2563eb; border: 2px solid #93c5fd;"></span> 1. Oyuncu</div>
-    <div class="legend-item"><span class="swatch" style="background: #ea580c; border: 2px solid #fdba74;"></span> 2. Oyuncu</div>
-    <div class="legend-item"><span class="swatch" style="background: #334155; border: 2px solid #64748b;"></span> Tarafsız (Önce Alınır)</div>
-    <div class="legend-item"><span class="swatch" style="background: transparent; border: 2px solid var(--valid-glow, #38bdf8);"></span> Seçilebilir Komşu</div>
-    <div class="legend-item"><span class="swatch" style="background: transparent; border: 2px dashed var(--castle-gold, #facc15);"></span> Bayraklı Kombo Bölgesi (Yüzey Henüz Dönüşmedi)</div>
-  </div>
 </main>
 
 <!-- Soru Modalı -->
@@ -1305,6 +1399,7 @@
 <!-- ANA MENÜ -->
 <div class="overlay-screen" id="mainMenu">
   <div class="menu-box">
+    <img class="menu-logo" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gAfQ29tcHJlc3NlZCBieSBqcGVnLXJlY29tcHJlc3P/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCADbANwDASIAAhEBAxEB/8QAHAAAAQUBAQEAAAAAAAAAAAAAAAQFBgcIAwIB/8QASxAAAQMDAgMEBgkABwQJBQAAAQIDBAAFEQYSITFBBxNRYRQicYGRsQgVIzJCUqHB0RYkM2JykuFTVJTwJSY0NUNEssLxY3OCotL/xAAaAQACAwEBAAAAAAAAAAAAAAADBAACBQEG/8QALxEAAgIBBAEEAgAGAQUAAAAAAQIAAxEEEiExBRMiQVEyYRQzQlJxgSMkkaHh8P/aAAwDAQACEQMRAD8A1RRRRUkhRRRUkhRRRUkhRRTJqHWFo00ypydKSlSRnu0kbv8AT31VmC9zqqWOBHuk8ufFgNlyVIaYQOrigKoPWH0kilTjFka8t6P3Uf2FVFfe0fUV+dUt6cttKuiCc/5jxpdtR/aJpU+Ltf8ALiawvHatpmzg75ocI8OA+JxUJuf0lLGwpSYzaHMcuKlfIfvWYHHXHlFbri3FHmVnJpXZLY5erzAtred0qQhn2blAGhl7D8x8eKqQZY5mq5faFOuej4kwITGeugK2glJSpDHLdx6np5Uw6n7TZnZ3pXTq4rJcTLDyVHAPFKvP21z1O439buRo4CY0JKYrKRyCEDFR3tIt5vXZZ37YKnbLODqgOYacGCfZmgraWsIzFK6kyoI4Jnpv6T80H14R9pbSf3p5t/0noSwBJiBPjltQ+RNZwoomWHyZpnxtB+JruzdvemLoQhx0NKP5Vg/ocGprb9W2S5pBj3Bgk8kqO0/rWD6XQb5c7aQYk59rHTdkfA1cW2D9xazw6HlTN8ghQyOVfayLpXt31BYlIbkrU+0CM7T0/wAJ4fDFXjo3tvsOpkIbecSw8eZHIHzHMfrRU1AP5cTMv8fbVzjIlk0VzYkNSmkusOIcbUMhSTkGulHBzEYUUUV2SFFFFSSFFFFSSFFFFSSFFFFSSFcJk2PAYXIlOoZaQMlajgCkWoNQwdOQVS5roSADtT1V/wA+NZd7Tu2a4aokuRbe8WoqSQFIOB/+P80Cy7bwO43pdI9546lh9o/b+xbS5AshKnRkFST63vP4fnWf77qi66jfU7PkrUCc92Cdv+vvpqJJJJJJPEk9akFl0dLuLXpkxxECAkZU87wJHkDSjN8sZ6KnTVacfuMCUlSglIKieQAyTUgtuhrvOR3ryEQWMZLkk7eHsp1i3mBbXPQtJWpU6WeBlvJJ94/5Ar5cbQ+6BJ1jqDuQfWEVtW5Xs2jh+hoZcnriXa0/HEh0llMeS6ylxLqW1lIWnkrB5ipf2NsJkdpun0r5JkFwe1KFEVEJPcekOejFXcbj3e7nt6Zq0+z7Q1z0rEtfaPPUGYkeW0oxiPtPRlkoU6fADOR5UdOcTmpsVayD8yXyllyU8tXNTiifjSyyvRi7It9wAVb7iyqLJB6JVyV7jxrzfbeq2XV+OeKCorbWOIWg8QQfDFIKzclHz9TLwGXiUxrDSszRmoJVmmpO5lX2bmODrZ+6se0V30boW763mrYtyG22GRukS3ztZYT4qPj5c6ui+WOD2jWVu0T3m413ijFvnOcj/wDSWfCu71vj6Ss8bSdvKS3FAXMdT/5iQQNxPkOQp71V2741/GtsCj8v/uZUPaT2fN6AetTTV0FyE+MXy6lvYkEKxhPl7abbXpFd6tyJEGfFXJOd8VasKTVh9tkYytJaUuaRnuVPwlnwOQofvVd2iDp6fGabXcnrZdBn7RXBCj049K67cAiHotZqgxPMbLjaJ9pc7ubFdZPiocD7DypM064w4lxpam1p4hSTgipy7K1Rp1jbcWmr5bFDis+vw9v80iVYrJqdCnrBI9FlgblQXzj/ACn/AOaoH+4UW/3R60L21XrS7yW5Tqn45ICiRnh/eHX2jjWltG9oVo1hFQ5GfQl5Q/s92QT5H9qxROgSrbIVHlsLZdTzSofLxpZYNR3DTkxMmC8U4IKkE+qr+D50VHKnK9RXU+PrtG5eDN6UVVPZb2zQtVR0Q57oalJwnK+efBX81aoORkU5XYHHE85bU1bbWn2iiiiQcKKKKkkKKKKkkKa9Q6giactzk2WsAJHqpzgqPgKWzZjNviuSpCwhptO5Sj4VlHtn7TX9UXR23xXCmK0ShQB5D8vt8fhQLrdvtHcb0mlN74+I09pnabP1lcXW23ymGDtG3gFDwH9351BG21vOJbbQpa1nalKRkk19aacfdQ00hS3FnalKRkk1M2Wo2hYqFKbTKv0hP2bYGQyD/wA++kmbHHzPTBVqUIgnKNZrdpGO3PvwTInqG5iCk5x5qrq/Em31sXXVEwW+2J4tRhw3DwSnr7TXn0djT3/TOolenXeR67MVRzt81eAFRi7XiZe5ZkzXStX4Uj7qB4AVQKWMoqlzmPM3WXozJhadjJt0XkXcAuueeelRpa1OLU64pS1q5rWck++nSwaYuepZKWLfHUsE7S4R6o/k+Qq+9C/R1jx0ty72olznsUMq+HIe/JoirzhRK26irTj3HmVB2Y6Kc1bqqCzLjOi2IUXpLhSQktoG4jPnjFXadRoeu0lcmOl+2SWzFciEeqWMYCQPIcan9y09bdN6YuJtsVDTgjKTv5qI5c6qOh6hmr2j57mabhqWLY4Ekl2tcG36StrUW6fWCI7qmoziz9olgjIbX/h5eyuuh7JbdQqmQprZDqUhxp1CsKHQ+3pUWqX9lyVnUTik/dEdWfiMUKt/UuBYQVilKzzGnU2mZOmpobdPeMryWnQMBQ8D50zklRJUSSeZNXLru1i5ackhKFLeaw42EjJyPD3VVzemLqqFImuRHGGGEb1KdTtz5AV3Uafa+FHElF+5fd3GzUNrVqXs2vltabLkmCtu4MJA4kg7VAe0Gs/vsOMOFp9pbaxzStODWq+zNsPX19taQttUZQWkjIIyOBp81Z2Oae1KyrbHbYd6cMp/ke40xSGasERinXLQxRujMjWfUNysKv6lIIbJ9Zhz1m1Dwx091P7abHqxaVx1Cy3nmkA4bcV5Hoaedd9id50qtTsVtT8fjgc/gevsPGq3W2pCihaShSTggjBBqbQT+5poUtG5DJsu5qyLHrONg8mZwHrJ8CT1Hn8aYdQ6YlWF1KyQ/Dc4tSED1VDwPgaXWrUsefEFo1GC9G+61K/8Rg+Z8KXtPyNILFru+LhYZX9m4BuCQeo/j4ULJUyoYqcSI2+4SbZLblxHS062cgjr5HxFag7HO1xjUcVu23F0IkNgIBWriD0HsPQ+6s56m06bM6iRGWJFuf8AWZeSc+403Wq6SbNObmxF7HGznyUOoPlRlY/ks5qdOmoTHzN+A5r7VedknaNH1lZ22nHf622nGCeJxzB8x8qsOn0cOMieWtrNbFWhRRRV4OFFFMOtdRN6asEmatYQsJKUE+OOfuHGqu20ZM6qliAJVPb72k/V8c2SA79ocpUQfxdT7B86zYSVElRJJ4knmactSXt3UN3kT3VKIWohAPRPT+aVt6Hvr0JMpEVBCk7w1vHeEeO2kN/OW+Z6zS0rQgX5jlZkx9KWZN7fSh64SgUw2c52f3jXRkp01FN+uw9JvUzKo7Ln4M/iPhUTZcetk1ta2cOR15DT6TgEdCDXu63WVeZzkyWvc4vgAOSR0A8qH6eTnMJ6ZJzOUyZInyXJUp1TrrhypSvl7KmvZ12W3HWsxta2loiZyem4eJPQfOvfZX2byda3Rpxxr+poVnKhwVjmT5D9TWr7ZbLbo6zFLQDbDKNzjm3irHU/xRa03dcCJa7XCoenX3E2k9EWjSEJDcVhvvEJwXdoGPZ4Cn+NKZlsJfYWHG1jKVDkaid9vslb13jx1numICSOH41nn8DSFUyIqPEtI1JEiQ2WkoWmOol1044jdyAzRxYq8KJglWf3MeZNLjHRcrfJiBSftW1Nk55EiqIkRnYctcWQkocbXsWMcjmr3tcGJAhNsw0BLP3gc5Ks9STzNR/V+h2b/mVGWliaBjcfuueR/mh6qg2gEdwmmuFZIPUjy+ymS4UrjXNktqAProOf0qVaU0ezphLqw8X5DwAUvGAAOgFetKS5zUVFtusdxmVHG0LPFDqRyIVUgq9NFYw4HMpZa59pPEOQpl1k4lnTFxUrqyUjzJ4Cnqmu+2YX1luI86URd4W6lPNYHJOeg8aNYpKkCCQgMCZFOyy0LYYkXR1JSHsNt5HMDmfj8qnocSoEpIVjhwNeGI7UZlDLSEobQNqUp5AVFtQxYFonenRrwm0zHPWUhZJae/xJ/cUNV9FMCXZvUYmSR5UK4F6C6G3ikDvGlDOAeWRVL9q3YaxPZdudlSUOpBUUgZI9viP1FTlu5F++GZClR3nJFuWl30dW5KHEAlJ/XrT/AGO/M3GFbw6vEqVH73bjnt4K/WqErZwe4Wux6CGSYZuFvlWuUuLMaLTqOYPXzHiKetO39hEdVlvAL1te4JUecdXQg+HyrQnbJ2Rx79CcuduaS2+2CpQSPunxHl4j31l+ZEegSnIslstvNq2qSaAyf0tPRae9NSmR3JhG/wCrktWnbye/s8ziw8eIRnkoHoPHzqN3+yPWC4riO+sn7za+i0nka9PagelWJu0yGUPBpe5p5RO5tP5RTa4668rc8846oADctROAOlVVSO4etGByZI9A6uk6RvrMpt1SGVKHeY6eCv8AnpW0NO3xjUFpYnMKB3p9YA52q6isHOxn46W1PMrbS6ne2VDG9PiPKr6+jpr1SHDYpjnA4Qkk/wCU/t8KLW+1v0Zm+U029fUXsTRVFFFPzz0Kzr9JLV5U63ZGHOAylQB96v2FaBuMxFvgSJbhwllBWfcKxJ2hXtd91TMfWrcELKAc9ev65pXUt0s0/F077dx+IwRgsvBaGVu92QtSUpJ4A9cdKmk2KvU0v6707cimZtG+KtexaMD8Pl5V40jGmuackKsimhPdkBDylEZbax50oTb7NFTNRAZdRLtbPffWIV6qnRzHgePDFIs2TNt3yYh1Bcpk+D9W3cIiSYw3uv8Ad7g8vHqpynkcGmXS+n39S3li3spUQogrKRxCf5PKkci6TZQeD0hxSX3O9cTngpfjitE/R30KIcNV6ltfaKwpOR+I8vgP1NERTnaJW+70Ki3zLO0fpqDonTqGsIaKGwp5f5QBy9gpv1HcZNw+vLc0e8ZRFZcbCRngT6x+Hyp01NPWparPsGJ0R7YvrvSOXwqLiZ3rMY22ROVcHorbL6IrYJG0dVngmj2MANizzigsS7dmKXpLr8976kcuJMhKEOlEMEHanHBS8cKlFj08m3J7155yS6sDPeoQNh8sCvmnLC3bGA+6h4zHU/aKdeLpHlnl8BT3RaqsctB2P8CcZaltxXVtD10oUUjHXHCqz/pfrT/dD/wtWdJa7+O40Fbd6SnPhkVSV9s100/K7iWt3af7N1KztWPI/tQdYzKARnELplViQY//ANLdaE/9lV/wtH9Ldbf7qf8Ahqh3fvf7Z3/Oa+F50/8Aiuf5zSH8Qw/qMd9BfoSZf0t1r/uh/wCGo/pbrb/dVf8AC1De9d/2zv8AnNHePEjDjhPko1P4lvsyGhfoSzdI37Udxuvc3Vkoj92TnudvrdONTGRGbktqQ4lJyMZIBxUK7PtLToDpuk5xbZW3tQwoknB6nw9lTutTTZNfumdcQG9sg91tly0+73sGVcHmVA79kdtzA8COBNJba8widbFQPSFCDFkB3vmS2RkbhwPTNT99lEhpTTidyFDBHiKgt4tkvT8tS4irki3uDaotqD6QCOIKFcR7jQ7K9nI6l633cHuSPTt2FxtUH0pxCpUhjvCk/iGcE4qh+33s19Cd+urcz6hBKgkdOo93MeVWhGuUa2SHbhCX6RFt9tQw2SMbnFK5HwOelSu9WpvUVkchvoSFOtgjIztVjhXf5i/sS9FposDjqYVhQpFxkJjxGi68sEpQOZwM1KE27TVjhx7hLcfuLj6N7cbASARz3Y8DTfrSwP6V1HIiYWyNxU3jgUjPEZ8q7aVDc+BdLUgx0TZKAWHHgMHHNIJ5eNLOeMz0zsWUMDxF+oIN+vlpZlO22GwwwC4002r7VLePDwpg0veV2K9xZqFlKUrCVkH8J/5zUruNziWvU1udkvuPLZh9083GO4KXyCcedQacw5HluIcjuxySVBtxOCEniK4nIxK18gqejN16XvCb5Y4s1KgorRhePzDnTtVNfRy1N9Y2JdvdXlxroT1TwP6Yq5a0aW3KJ5bU1enYVkK7XLyLPo2UveElfD3AZPyFYuccLzi3Fq4rUVKPtrTP0l7mWLEzESr76eX+JQHyBrN1rf8ARrlGe9G9K2OBXc4/tPKlbDlzN3xSbad33JpHs+nr4y6/bpcyAqM0kOONoKUODHFWOvnTZqBp+yafiQWLwmZDlLU4lLbYSCkHnnmeNKndRatRJbWq3vMxgofYIj4SpPgTjwpm1gmI1eSzCjGM022nc2cjCjxPA8udLKDnuNICW5MT6YtSr1fYcIJ3JWsFQ8Ujia2zZ40XSum2EPHum2GwXFY5E8/nWZfo+2IXTVwfWnKWikcvD1j8hWmdVTURIrbUloKhSlGO+vq2FDAPszTdRxub6mT5WzdYK/qRslxD8pbsplty0SzIYckE7VtOAkDI4nypbpSAu7SVXSf6S+EnLK3E902T4pbHTzNM1wQ9GhxYsuChuUx9h6c6ndvSD6ndp/GrHLwqwLTDTBgMsJU6rAyVOnKiTxOa5Uu5ufiIWNhYsooop6LQpLcbZFu0ZcaYyl1pXQ9PMeBpVRXCARgydSndVaKl6fcU+yFSIJOQ4Bxb8lfzUarQMwKMV4Ixv2HbkZGccOFVAdc3tKikqigg4P8AV0fxWRqdOiHOcZmlRe7jGIwMsOyXUMsoU44s4SlIySas/R+gWrYG51ySl2YeKGzxS1/JpBoXUNzvV6LUlTBZbbKzsZSk54AcQKsSjaOhD7+4LU3Pnb1DHKiiitKJQpFd7axdIS2H0FQ5p2rKSFdCCORpbRXGGRiQSuYiX5jpsc+ZsQ28l5TUtOHilJzhKhwWPOn7Slz79KnJLp764vOOstnjhtPAewYpv1lETGukd1ID4kc47/BC1D8i/wACvLka8R5LkK7Jm+hFp6SUQ4MVwbS22MFaiOgpBSUbEab3LmVn9JbSoSWryw3j8SyB7lfsaoa3KaRPjqkIDjIcT3iScZTnjWye1yyovGjZSSnJbGfcRg/MVjBaChakK5pJSali4Yibfi7C9O0/EskabHe3gM2uLEzhUOYo4SOAxjw8c0w67YCkW6WZbEp8tdw+40rO5aev610chOXhqw+m3N9a5xS2GUpwhLacg+015vdqsz9vuK7XDciP2t0NuFSsh1JOM0svBjC+1pJfo+Xw23VojFeEOlJIz4+qfmK1oKwxoCcq36sgOpVtKllGfd/IFbhhvCTEZeHJxCV/EZp/TnkrMjy6YsDfczr9J6WTPjRweAKQR7if3qp9DyI8a+hTziGlrZWhlxf3UOEcCasr6TJ/6wMDzH/oFVnpO0266KuH1l3gaYj94FoJyjjxOOtLWHhs/c0tIANMJI2YOu2X0lu4NyEFQ9bvkqSRnqMcqjmolOPGRIltQzKXLWlTjLhKhtGCnafw+Bp7sMXS/wBbRG4V0ui3lLGxChtST4HFRC6/96TOv26+J6+saGnJjFfLf+pfn0YYADcqYUjPrnPvAq1NVvAP7nHO/tywI05kHJZz91zHTnUB+jMhIsL5A/D/AO81OL0oLv5VEZPpzadr8Rz7s1jqU+JFMj+X/uef1Z/6hoihMqd1LGaTOTKVFKWzJcSNqQBwbbHVZHM1YNQTT6SvVOFQw0W21FDA4CG2eWR+dXyqcrR3iFIJI3DGUnBFF0/RMVu7E+lWOlNv9J7MZJjfWUXvknBT3g5+3lUJ1VaNR2Zh9UO4zJducB3pKipbYz1648xUAGDxoF2sZDjbC1aUOM5mhkLS4kKSQQeRByK9VRdo1LdLE4FRJKtnVpZ3IPuq0NLa1h6hSGFAR5gGS0TwV5pPX2UWnVrZweDKW6dq+fiSQ8qoi/xfQr3Oj4wEPKx7Cc/vV7nlVP8AaNF9G1O6sDAfbS578YPyoevXKBvqX0Z95EfOyaLxuEoj8rQP6n9qsSol2ZxSxptDpHF91S/aOQ+VSp11DDanHFpQhIyVKOABRtKNtQgrzmwz3SaZcodvTvlSWWU+LiwKgOpu0lxS1RbN6qRwMlQzn/CP3qByJD8t5T0h5bziualqyaFbrlU4UZha9IzctxL0t19tt23CDMZfKfvBJ4j3UvzVB2j083Br6s730vPqd1z/APirY0vp2dbz6bdLjIky1ji2VkoR7upq1GpazjErdQK/mdNaxVSLOdvcrwsZad4B3+6D0PgfGow06pTMN+FMcl3F5JiRkupAVESPvlXmB1qZanaDtilpVHMlOzKmwcEgcyPMcxUNjpfftP3WmGnBl674AK4/hnnv6EeVVvGHzJV+EllxZamaUksNvCSkRlIDmd28pHPPtFYl1BEU1qGbGbSSoyFBIHXJ4fOtuW1bD+nf6tGWxG7lSW0r4EpwcHHTPOsW629TVdw2kghwKBHDBwKlvY/xNLxJIZhJBptGpYlsLLFvhvqivKQhMg4cjqxk+7jXF6w6kbstwalyIrTCgqS4lJC1unmRkchUbbXepNucW0ZbkQvZcKMnLmOuOPKnPTMBMlq5omszkupjKWhzetAwBxSfHNLbcczUKlTnIjNZHe5vEFzOMPo+dbk0q/32nLcs5JLKR8OFYVgHE6MfB1HzFbi0Nx0rb/8A7Z+Zpqk+/wD1M3zAyFMoP6TTShe47hHAkf8Ao/0qsNHOXBu5Om3xW5ZLJDzCzjvEeA86uf6T0AlEWVjA9Q595H7iqP0y1OkXVEa3SxEffQpHeHwxnFBfto5ojnTCSF69CyOF6Po8QZSQQl1YUQg+I4VC3XFPOrdcOVrUVKPiSasybqSLYRHMq6PSpLTCW3IcchSFLHNSlEcKry7TPrC4yJfcBgPL3hschmqVfeIxQf1NFfRkkJVZpDXDIBHwX/rVgaqC27kyucC1GCwqNcGU+vFX+Vfik1T30ZbqGrnIgqUBuJAHtGfmmrp1SyGJjb8ae2xLeTtMaR/Yyh+U54A0wP5ZH0Z5/WDGoaNtiU2xqtSPSlup3qSXAP8AtL5GSeH4Uip7VeFb8K8wJXoKLcCUsMsqAwhP3nV8OGMcAasJC0uICkkFJGQR1FF0/REUuHIMFDcMVBtV9njU0rmWkIZfPFTPJCz5eBqdUEUWypbBhpRLGQ5UzPkiO9FeUy+2pp1BwpChgivjTq2HUutLU24g5SpJwQaunUek4OomCHk93IA9R9I9ZPt8RVTX3Ts7T0jupbZ2E+o8n7q/4PlWRdpmqOR1NOnULYMHuWRojWIvrPocspTNaTx8HR4jz8aZO1mLtegSwOaVtn3cRUGhTX7fKalRllDratyVCrE1BJb1dpSFMZA7wSW0rR+RRO0j9aOtvq1FD2IFq/TtDL1JNpqOm3acgtKISEMBSieGMjJ+dV1rXWTt6kLhw3CmAg4yOBdPifKnrtE1F6JHTY4i8KUgd+R+FPRPvquarqr8D01ndNSCfUaFO+n9Mz9RSNkZGxlJ9d5Q9VP8nyp80p2fP3Mol3MKYi/eS1yW4PPwFWdEiMQY6I8ZpDTSBhKUjAFVo0Zf3N1O36oL7U7jdp/TEDTsfZGRudI9d5Q9ZX+nlTvRRWsqhRgTOZiTkxp1U4lFkfBeUwpW1KHE/hWT6ufLOKhLQi/V0feXX1uPqUm0JHAyBwVk/kB4++pNrqSE25uKpSO6fWG3knmlKuAV7lYpkWiWyyy3LSzZztDUmccd9II4YbA48RjjSl3Lxiv8ZK90qPYXlzi0H0sLUsNDCU8DwHsrE2sXA7qe4qByO9x8AK2Xql5izaMld0SGwz3ad5OePjnjmsSXKR6ZcJUjOe8dUr4muW/kB9CaniF/JovteprpZbeuPCUGW3Hd5d2ZJOOWTwpV/Ty9rZeZkPofbdbU2UqQBjI5jHWlcK6v2fT8SPJ0+iXGeUp4OO+slWTzGPumuc+NaLxp+VdINuVbn4riUrSFZQ4D4edLggnkTUypOSJHragruEVA6vIH/wCwrcmimy3pa3Dxaz+prE+mGPSdQ29sDOXkn4ca3LYY/o1lgs4wUMIB+FM1D3n/ABMvzBxtErn6QtnNx0gp9CcqbCh/7h8qyrbHks3CM4tbjbfeJ3qbVtUEnng9OFbi1vaxdtMzo4TuUEb0jzHH5ZrD92gqt1zlRFDBacKR7On6VW5cOf3CeJfdWU+pNY1l0yPrB2JBk3VcRJcJWo92s/lBHM0z61xLatV0Ef0UyWChTOMbNp4D4Vxe1nMajQY9r/qLcZA3JQB9ovqT5eVI337zqx511wrlKjNlZwAAhPXAoCgg5MeRCDkmP3ZJfTY9YRnN2EuEDieoOflmteX1lFztG5EBq4IWkL7pStpIxzSfGsKRZK4klqS0cLaWFp9orZnZbqRrU+kmMOlS20BBKTghJHD9x7qPUfcV+5meVqIIsEZZIiv29TTUqaZjeIrMOWMOMhxQCsH8Qx16Cp5pu4puNrQ4lAQlClNJ45yEnGf0qOyVSbVcyy3dYU3A4MXDCHkZ/K5jjSazyF6WuvokklxHcMoO1Xq7nHCcj41K22NM1l3rxLAooop+KwpPNgRrjHXHlsoeaWMFKhSijlXCM9ySp9VaAkWgrlW4LkQxxKea2x+486QaR1E3ZXn25QK4rqd+3wcTxSfiMVcx2q4cDVeal7OJEq4rlWpbAQ8dymlnbsV1x5VnW6U1nfVHa9QGXZZIQfTb/c1lttb8qQsqIHHif2FWRpXs+j2vZLuQRIl8wjGUNn9z50v0dpNvTUZZdWl2U9jesckj8o8qklE0+kC+9+5S7UZ9qdT4BgYr7RRT0VhQaKZtS3ZNuhd0QS5KC2m9vQ7Cc1V2CjJnQMnAkX1BJYut/wC6lEMRmiuE8vdwAKQtKvLiP0rvYWmrhdxMZiyLlsODcJfqNpA/2aMfrSKE3Kg29MwPWxCZzDKi5OcHqKSMZ2/iNSzT0ZTMX0xy6Oz+9TneRtbSP7qegpKsbmyYy5wMCQP6QOoxadLGKleHHQT7zwHzPwrJ6EqWtKEpKlKISAOZNWl2+atF/wBSGKw5uZZOeB8OCf3PvqB6Yt02ddG3YbbKjGIdUp84bTj8xqrtklpv6Cr0qQfuKxq/UFo2QCtLAjJDfcLaHDHiPGu+q517ft0JU5+GYkkd6hMbhk4/F7KertJuTLJfv1it90iHiZMYjKR7edRnVt0h3GVHatoxDjMJbbGDw6nnQVwT1DphiDiO3ZJaVXbWcRAGQj5k4/mtqISEICRyAxWbfo0adL9weuq0ZSglQOPDgP1J+FaTp3TDtpheVt3W7fqfFJCklJ4g8DWP+3HS6rBqtbqUENPEjOOfUH4fKtg1Vfbzowah08ZbKMvMjBI5jqk/Hh76tqF4DfUF4+/07RnozMenRY1elfXKFnYjvGtqyncRzR76miJk9uyIYtlpRGkTR9iwyj+wa/OtXiarhlZiykLU2CWnAVIUOZB5Gp0ZGpdVtJfLzNrtTgyXELAG3OME8z+lZ9o6M9DaozmRLUFjd0/cDDdcDo2haXAMBQP+tWH2E69/o1ek2+SsiO7kJHkeY/ce+mq62SHMiuWKI1JM6A137Uh4f24/EAeo5YqBNOuxnkutqU262rKVDgUkURGyOO5GQXVlGm7b1CRd7clceJBmqUApIkcik+ChxBqLKtEpyP6C3p9cR1T7Sw6iR3qAEqzjJOQOdRnsQ7U2b1BRaLi6EPt4Snd+E+HsPSp9fNMw+MqJa3331ElQjyi0fbzxTBAcbh/uebZGpfY05aYvyozv1TM3FwSJCEuKP5TkD4GpaCFAEHINQH6rkTFRWU2aZCWiT3rj776V7gobVZOc8qUWHUcq1GNbLin7Nsux+8xlQWjin25TipVbt4aUevPKyb0luvpn1bK+r9npndK7nf8Ad349XPlnFe4UxifGbkx3UuNOJ3JUPCuV4kS4trlv2+OJMxtpSmWScBxYHBOfM03n5gB3KTkax15oO+2li+3pi8yJ0V6RMtqGUgQwhJIUFJ6cOtJ7Vr7XcNnSt/mXlifH1M84wICoyUIjHiEbVDjzxzpPYdN9ojsyYq46WULhfFLZuN1kvIWGmFJwENpBykD35r3b9G68ejaWskrTaY7GlXnJPpZkJKJhGSlKQOIycD30LmbGK/nGfnqOY1J2gaQ1LpyNfr7Huki7Lc9LtLbKB6M2nPrpUnpgU2w+0fWzdqt2uH7yy7a5139ANqEZIShsqIBC+eeFe9M2ntFa1E7drnpFTlzuj/dy7hIdQtMaKeBbaQD6uM864Quz7W7lptuhX7Elq3wrx6cq7F9JbW0FEgBPPPGpz8TmKx3j/wAfuaHSc4r7XkEAUy33VEa1NyGmld7LbSna0BwKlHCQf4ojOFHMyApJwItvN2Zs8B6U763dgEIB4qJOAPjUMb9Nulwcuvor0pmPPWAygjOA3tAGemedfH4twvz0m4uNKeQ3Jaa7lBA3pb4q25P5qUItKrlMPfaduTDLjhWoGaEoBJ4naDSTubD+owFCD9zvabE65PQ+vTsKK0k/fkPl5YH90chSbtY1rG0jpx5G8B51BG1JwQnlge3kKfrjKtOiLO7ICEMtpBIRuOXFY8T86yN2la6ka0vbrpdKoyFnbjko+PsHSrOdi7B3GdHpzfZk9CRafNeuMx6W+rLjqis+XlUj04ExrVNh3ZiXEgzgnbMS2cII8fKmnTbMB27Mm5yEMRW/tF7uS8ck1MLlO1LCnGfEW1c7U8raltoBTYSeSSOYPnSztgbZv2tgbROFpgp0uJMt69xJVsUyoBlC8l4kcBt6VBW21PvJbbTlTitqU+ZPAU9a0gw4F9cbhoDaChK1tjk2sjJFPvZDpF3U+qGCE5aZUOPgrx9wyfhXU6zObvTQ2NNIdjOmk6e0kzlPrugcccwOvvOan1cYkZuHGajtJ2ttpCUjwArtWjWm1QJ5O2w2OWPzCuMyK1OiuxnkhTbiSlQ8Qa7UVcjPBg5jfti0O9pTUTrqUfYPqzuA4ZPI+8fqDUe0/d4aYUm0Xcu+gO/aJU395tY8PbWt+03Q7GsrC60WgqQhJ245qHh7eorHF7s0mxXF6DKSQpB9VWPvDxrPevadpnptDqBfWFbsSVNKdmw03e+XJ6LbkJLMZlr1HH0cscPHAzTPeLPbnbOi92cPtxu87p1p45KVdCD1FdkXO03mxx4lzcksS4CFIZ7lO4PA8h7eVO+iLM+whuVc3ltxgFrZiL5K4essg8higZ28xnOzmQy1XWVZpzc2I5scQfcoeBrVHZT2vQtTwWoc54NykAJ3LPHPgr9jWWX4zk6RLkQYbpjJWpf2aCUtpzw41ygXCTbJSJUR5TTqORB5+R8RRlYg7llNTpU1C4Pc27d9KW+SFyWremTJUc7VyFIB880wT2VQ4zcKeLLamUuJeSEOrcdBB5jxPSq87Mu31ADVtvhxgBKSo/8ApJ+Rq8IEy035AlxFRn1Eff2grT7c8aN7X64M8/ZXZQcPIdEaksuyZlhW89Gir79oFKkpWlR9doZ5+Ipzi62kRm9kyKp8kd82tAwXWTzIHVSeo8qU3PSi3UKfW/MujxPqsOv900PcnHAU3SGrhCkRfTWhKeY9aNAgM4Q309ZZHAfOqYdOjK5VpJIGqLZcZSY7T2FrSFt7hgOp8Unr5ineq2XHj5ehOQQ5PfcDrUOAon0NfVRWeCc9RyqwLaiS3b2ETFhchKAHFDqaYpsLcGBsQDkT7OnRrdHXJlOoZaRxK1Go/K11CbCC0y6r1e9dKxt7lvoT5noOZzXHVLZZubM65RX5dtaA2BrilhfVakdaZ0Nd1BKDFL8V53vk3OGO9UVjkXEHw8KHZa2cDiXRFIyYqcuN61E56HsUwy4O/dbRwUhr8KCfzKxk+VN0dUJksOuTozd1D5kPNTkLQgrxhIzj8PSnlNhuFyfbVcmmZLagAifFcLDoT0ynrT/BsyYbK25Utye1+H0tKVFA9uOPvqi1uxyZYuFGBI/G08q6Sg9cLNALbp3F+LKXg56gU8TJln0Va1uKIZZGSEbySo+WTTBrLtTsOjoa0tvMuOpGEpSfUSfDhz9grMuu+027a0lOd4843GJwE5wVDwPgPKrF1XhO4zp9HZectwI79q/arJ1jOcixXSmGk7TtPAjwHl4nrVbhKlAlKVKCRk4GcDzpRbre/dJrUSOAXHTgbjgDxJNTm02G42Bt+3y7cxMhywUvPxVZdSk8uB44FLFgvfc3lCUqEWcoNhsN3tFuUzBlFbv2Tj7C/XacHPeOWPOuLcVzRbKrrbrwzNhlRaEdRI7xXI8uGRzr5FZe0RdnYk5xarRNQUl0A8scOXJXSojOdYckuiIhbcXeS02tZO0VRASe+JVAWPfEP6zdZ3V2RIc96lE1rXsU0IjS1gbkOoHfvJ4KI44PNXv+Qqp+wrszcvNwRd57JDCPWTnon+T8q1C22lptLaUhKUjAA5AU3Sm47vgTL8pqs/8AEn+56ooop2YsKKKKkkKp7tq7KWtQw3Lpb2wmQ3lasDl5+w9fjVw18UkKBB4g8CKHZWHGIWm1qnDrMAutS7RP2LSpiTHXnzSodaldk1PMvN2dDlvYlyn4wYQlTmxGBxVnPj5Vc/bD2MtXdpd0tDYQ6nKilI+77uqflWbpUWZZp3dPJXHktKyDnBB6EGs+xMnDdz09N6alMjuT64X6YiRH07Zgz6WTtfW22A234pA8AOZpsvWmbXcJstizuBmdERueZWCltzHMpPSk+mL/ABA3KYkLES5SkqCbkv1uJPI+HtpXPbud5u0CxuyGXe4QDIkxyfWBHHcfZ0oOCp4k2lDxIU+w7GcLT7a2lj8Kxg1I9Ndod+0w6hUWWtbaOSFKOR7DzqQJuETVd1m2x6G2u3xmSW5P429vDO7wJqORdEzLjamJ8KQw6XSoBlZ2KODjgTzooYf1cQu5WGLBLr0t9JSK4hDN4a2q5FS+B+I4H9Ksu0dqGmruhKmpwbz+biPiM1jFu2PG4egyVIhOBW1an+CW/aa5BbsN5QZfKShRG9pRAOOoIoq2MOAYjZ4ulz7eJu+DPsqtyociECs5UW1pBUfOl4fZUODrZH+IVhGPqy+Rsd3dJPDopW750sT2gakSMC4q96E/xRPWYfEWPiDnhpt56XFSMOSGEj+8sCmh7Uum7OlzE2I3uJUpLPHJ8eFYzd1xqJ5OFXNwf4UpH7U3SbxcZoIkTpLgPQuHHwrhvY/AnU8QflpqzUXb1pqzJUlhYecHLcr9hk1T2se36837exB3MsHhx4D/AC9feaqhKSpWEglR6DiTTjB0/crjCfmRYxcZYzvORnI5gDmaGzk/kY9VoKKuTz/mJZs+VcXi/MkLecP4ln5eFcBjPHOOtTKx2GA8xDm2t1u5y23UmTHewAlJ54SeeOefKmXWCt2pZ+AEgObQAMDgAKGrAnAjauCdokjmaPtk1EZq0OOsTFRw+guElD6evHoRXiC+8+wu06hcet8iCnexNCtqwkc05/FXFi9g6E7k3L0WS0tTaEo4rdTzCfEDzqP3nUM6+JYTLWnu2EgIQkYAOME+ZNUVWPBgQjHhoXW/T7k2Ir856TGaWS2XBgnwJ91Snsu7OJetLq0tbR9ESrPEcFY6n+6P1rz2cdmFx1pPbUthaYmc8RjePEnoPnWtdLaWg6VtqIcNtIIAC14xuP8AHlTCV7+B1FdbrRSuxO4qsVki2C3NQoqAlKBxOOKj4mnCiin1UAYE84SScmFFFFdnIUUUVJIUUUVJJ8IyMGqy7Suxu3atZXIhtJalDJCU8OPik9PZyNWdRVHrDjmEqtattymYU1Roy66TlOMzmF92k47wJ4e8dDXKwanmWAuIaS29Hd/tGVjgrhjnz5VtfUWkrVqaMpmfHSpRTtDgHrAeHmPI1QOu/o7y4PeS7IdzfE7UjKfhzHuzSVlRXg8ib2n8jXYNtvBldIvcWYwbPYbcm2rnq2vOuPdPDPQU63myz5F3s9qix30QoaEfbgYRnmpWfdUNutiuNldU3OiuNYON+MpPvr41fboxHMdq4SUMkY2Bw4xQDXnkR/088qZOW7qj6y1JeEhDkVhpLCUrSClxY4DPvpvnWWHcNHt3FMRhi492ZCu6G3egKweHspmb1FH/AKOqspg91vUlSn218VEHiVDrwp4GpbS1crQIr7qobLCoj6HkbcIPU+NV2sOoPay9Ro1TabZakwhD9JS++yl5xDigoJBHD311h6atzVtizLvcnIpmZ7ltpvcceJpNrKexcL885GcS5HQhDbakciAOlPSoKdUWGzCJLiodhJLTyHXAkpHj51bJAGZfJCjJnGFouGLtNt06U+XGG+/a7lIw63jOePI1xkW+zWazQn5sF56fIO8NLdKR3YVzIHLI6U+R7pEe16XmpLPozETuVuqWAlRA6E8+NILndLffmZkC8TmGpMR0qiy2k7kKQfwDHOq5PGZQFiRmOdsXBbS/qC0JjMQ24akuxwj10OjiPnzpDpKb3enpct6d6J3U1LzjmzduyOKcDxph01fodljzm5cZ2UmUgN92lQSlSfPzpPH1FKhW+TboiWmo8halKyncrB4YyfKu+mep30yciPeoLczFcj6ms7/cRX1BZR91aTu5hPUHwpt1ddrXeJ4ft8ZxDh/tXVHAcOPy9KYx3j5S2N7hHBKRk49gqaaS7JtQapeQEx3GGieORlWPkPfV1XbiWbbWNzmQxhhyQ8lpltTjqjhKUjJNXD2Zdhc29utz7ujZHBB2qGUj/wDo+XKrU0J2HWfTCUvS20vv9Rz+J6+wYFWc00hltLbaQhCRhKQMACmUpZuW4EydX5PPtq/7xBZLFBsENEWEylCQBlWPWWfE040UU2FA4ExiSTkwooors5CiiipJCiiipJCiiipJCiiipJCgjNFFSSMV90VZNQoUJkNG9Q4uIABPt6H31VOpPo1QZKluWt5LajkgA7D8OIP6VedFBahDziMVaq2v8TMgXzsG1RaSpTbReQOqkEfqMiohM0Zf4RIdtjxx1RhVbtIBpM9a4MvIfhx3c/nbBoR07fBmhX5dwMMMzBLttnMnDkKSg/3mlfxXJUZ38TLgPmg1uuRo7T7mSq1RsnwGPlTS5ojTxUf+jGuf5lfzVDW47hx5df7ZiwRJC+CYzyvY2f4pXH0/d5JAZtspXn3ZA/WtpxtE6eA/7qYPtJP705saZssXBZtcRJHXuwfnXRSxlW8uB0sxvauy3U11WEtwtmfH1j8Bmp/YPo13OVtcuTym0noTsH7mtLoabZG1ttKB4JGBXSrjT/Zi1nlbW/HiV1pbsR05p5KVraS+51wnaD7TzNT6LCjwmQzGYbZbHAJQnArvRRkrVehM+y13OWOYUUUUSDhRRRUkhRRRUkhRRRUkn//Z" alt="Okul logosu">
     <h1 class="menu-title">İnsanda Sinir Sistemi Bölge Oyunu</h1>
     <p class="menu-sub">Bölgeleri fethet, soruları bil, rakibin kalesini kuşat.</p>
     <button class="menu-btn primary" id="menuStartBtn">Oyuna Başla</button>
@@ -1323,24 +1418,9 @@
 <!-- İSİM GİRME EKRANI -->
 <div class="overlay-screen" id="nameScreen">
   <div class="name-box">
+    <button class="back-btn" id="nameBackBtn">&#8592; Ana Menü</button>
     <h1 class="menu-title" style="font-size: clamp(1.3rem, 3.6vw, 2rem);">Oyuncu İsimleri</h1>
     <div class="name-grid">
-      <div class="name-col p2">
-        <svg class="name-castle" viewBox="-70 -70 140 150" aria-hidden="true">
-          <ellipse cx="0" cy="60" rx="40" ry="12" fill="rgba(0,0,0,0.45)"/>
-          <polygon points="-38,-8 0,6 0,56 -38,42" fill="#ffedd5" stroke="#0f172a" stroke-width="1.4"/>
-          <polygon points="0,6 38,-8 38,42 0,56" fill="#fdba74" stroke="#0f172a" stroke-width="1.4"/>
-          <path d="M -22 44 L -22 26 Q -15 18 -9 26 L -9 49 Z" fill="#0f172a"/>
-          <polygon points="0,-18 42,-2 0,14 -42,-2" fill="url(#gradGoldTowerMini)" stroke="#0f172a" stroke-width="1.4"/>
-          <polygon points="0,-44 -22,-6 0,2" fill="#7c2d12"/>
-          <polygon points="0,-44 22,-6 0,2" fill="#0f172a" opacity="0.75"/>
-          <line x1="0" y1="-44" x2="0" y2="-60" stroke="#f8fafc" stroke-width="2.6"/>
-          <polygon points="0,-60 26,-53 0,-45" fill="#facc15"/>
-        </svg>
-        <div class="name-label">Turuncu oyuncu ismi:</div>
-        <input class="name-input" id="p2NameInput" type="text" maxlength="24" placeholder="Turuncu oyuncu" autocomplete="off" spellcheck="false">
-        <div class="name-hint">Boş bırakırsan "Turuncu oyuncu" yazılır.</div>
-      </div>
       <div class="name-col p1">
         <svg class="name-castle" viewBox="-70 -70 140 150" aria-hidden="true">
           <ellipse cx="0" cy="60" rx="40" ry="12" fill="rgba(0,0,0,0.45)"/>
@@ -1357,9 +1437,31 @@
         <input class="name-input" id="p1NameInput" type="text" maxlength="24" placeholder="Mavi oyuncu" autocomplete="off" spellcheck="false">
         <div class="name-hint">Boş bırakırsan "Mavi oyuncu" yazılır.</div>
       </div>
-    </div>
-    <button class="name-start-btn" id="nameStartBtn">Oyuna Başla</button>
+      <div class="name-col p2">
+        <svg class="name-castle" viewBox="-70 -70 140 150" aria-hidden="true">
+          <ellipse cx="0" cy="60" rx="40" ry="12" fill="rgba(0,0,0,0.45)"/>
+          <polygon points="-38,-8 0,6 0,56 -38,42" fill="#ffedd5" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="0,6 38,-8 38,42 0,56" fill="#fdba74" stroke="#0f172a" stroke-width="1.4"/>
+          <path d="M -22 44 L -22 26 Q -15 18 -9 26 L -9 49 Z" fill="#0f172a"/>
+          <polygon points="0,-18 42,-2 0,14 -42,-2" fill="url(#gradGoldTowerMini)" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="0,-44 -22,-6 0,2" fill="#7c2d12"/>
+          <polygon points="0,-44 22,-6 0,2" fill="#0f172a" opacity="0.75"/>
+          <line x1="0" y1="-44" x2="0" y2="-60" stroke="#f8fafc" stroke-width="2.6"/>
+          <polygon points="0,-60 26,-53 0,-45" fill="#facc15"/>
+        </svg>
+        <div class="name-label">Turuncu oyuncu ismi:</div>
+        <input class="name-input" id="p2NameInput" type="text" maxlength="24" placeholder="Turuncu oyuncu" autocomplete="off" spellcheck="false">
+        <div class="name-hint">Boş bırakırsan "Turuncu oyuncu" yazılır.</div>
+      </div>
+      <button class="name-start-btn" id="nameStartBtn">Oyuna Başla</button>
   </div>
+</div>
+
+<!-- YARI BAŞLANGIÇ ANONSU -->
+<div class="announce-screen" id="announceScreen">
+  <div class="announce-title" id="announceTitle">1. YARI BAŞLIYOR</div>
+  <div class="announce-sub" id="announceSub"></div>
+  <button class="announce-btn" id="announceBtn">Devam Et</button>
 </div>
 
 <!-- Sol alt köşe: tema düğmesi -->
@@ -3199,7 +3301,6 @@ var p2ScoreEl = document.getElementById("p2Score");
 var p1CardEl = document.getElementById("p1Card");
 var p2CardEl = document.getElementById("p2Card");
 var turnCounterEl = document.getElementById("turnCounter");
-var phasePillEl = document.getElementById("phasePill");
 var statusTextEl = document.getElementById("statusText");
 var comboBadgeEl = document.getElementById("comboBadge");
 var comboCountEl = document.getElementById("comboCount");
@@ -3231,6 +3332,11 @@ var p1NameInputEl = document.getElementById("p1NameInput");
 var p2NameInputEl = document.getElementById("p2NameInput");
 var p1CardNameEl = document.getElementById("p1CardName");
 var p2CardNameEl = document.getElementById("p2CardName");
+var announceScreenEl = document.getElementById("announceScreen");
+var announceTitleEl = document.getElementById("announceTitle");
+var announceSubEl = document.getElementById("announceSub");
+var announceBtnEl = document.getElementById("announceBtn");
+var nameBackBtnEl = document.getElementById("nameBackBtn");
 
 var playerNames = { p1: "", p2: "" };
 var gameStarted = false;
@@ -3278,12 +3384,35 @@ function startGameWithNames() {
   mainMenuEl.classList.remove("open");
   initGame();
   updateThemeFab();
+  showHalfAnnounce(1, null);
 }
+function showHalfAnnounce(half, onDone) {
+  announceCallback = onDone || null;
+  if (half === 1) {
+    announceTitleEl.textContent = "1. YARI BAŞLIYOR";
+    announceSubEl.textContent = "Bu yarıda sıra sizde: kendi bölgenize komşu TARAFSIZ bölgelerden birini seçin, 20 saniyelik soruyu doğru yanıtlayıp bölgeyi ele geçirin. 8 tur sonunda en çok bölgeyi alan taraf öne geçer ve 2. yarıya avantajla başlar.";
+  } else {
+    announceTitleEl.textContent = "2. YARI BAŞLIYOR";
+    announceSubEl.textContent = "Artık savaş açıldı: rakip bölgelere saldırıp bayrak dikebilir, rakibin ana kalesini 3 zor soruyla kuşatabilirsiniz. 14 tur sonunda en çok bölgeye sahip olan kazanır.";
+  }
+  announceScreenEl.classList.add("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
+}
+function closeAnnounce() {
+  announceScreenEl.classList.remove("open");
+  if (typeof updateThemeFab === "function") updateThemeFab();
+  var cb = announceCallback;
+  announceCallback = null;
+  if (cb) cb();
+}
+var announceCallback = null;
+
 function updateThemeFab() {
   var hide = false;
   if (!gameStarted) hide = true;
   if (questionModal.classList.contains("open")) hide = true;
   if (infoModal.classList.contains("open")) hide = true;
+  if (announceScreenEl && announceScreenEl.classList.contains("open")) hide = true;
   if (hide) {
     themeFabEl.classList.add("hidden");
     themeMenuEl.classList.remove("open");
@@ -3658,13 +3787,7 @@ function renderHud() {
   p2ScoreEl.textContent = p2Count;
   var maxTurnsInHalf = state.half === 1 ? FIRST_HALF_TURNS : SECOND_HALF_TURNS;
   turnCounterEl.textContent = state.half + ". Yarı Tur: " + Math.min(state.turn, maxTurnsInHalf) + " / " + maxTurnsInHalf;
-  if (state.half === 1) {
-    phasePillEl.textContent = "1. Yarı: Tarafsız (" + neutralCount + " kaldı)";
-    phasePillEl.classList.remove("war-mode");
-  } else {
-    phasePillEl.textContent = "2. Yarı: Savaş Açık!";
-    phasePillEl.classList.add("war-mode");
-  }
+
   p1CardEl.classList.toggle("active", state.currentPlayer === 1);
   p2CardEl.classList.toggle("active", state.currentPlayer === 2);
   if (p1CardNameEl) p1CardNameEl.textContent = getPlayerName(1);
@@ -4106,10 +4229,7 @@ function resolveFirstHalfEnd() {
   state.currentPlayer = state.startingPlayer;
   state.phase = "PREP";
   renderAll();
-  infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#38bdf8;\">1. Yarı Sona Erdi \u2014 Savaş Dönemi Başlıyor!</h2>\n    <p style=\"line-height:1.55; color:#e2e8f0;\">\n      İlk yarıda alınan tarafsız bölgeler: <strong>" + getPlayerName(1) + ": " + c1 + "</strong> | <strong>" + getPlayerName(2) + ": " + c2 + "</strong>.<br>\n      İlk yarıyı önde tamamlayan taraf: <strong>" + getPlayerName(halfLeader) + "</strong>.\n    </p>\n    <ul style=\"line-height:1.65; color:#cbd5e1;\">\n      <li><strong>Önde tamamlayan oyuncunun payı:</strong> Kendine ve rakibine komşu olmayan tarafsız bölgelerden <strong>" + leaderBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Geride kalan oyuncunun payı:</strong> Kendine komşu olan tarafsız bölgelerden <strong>" + trailingBonusCount + "</strong> bölge alındı.</li>\n      <li><strong>Her iki tarafa komşu ortak bölgeler:</strong> <strong>" + sharedContestedCount + "</strong> ortak bölge, ilk yarıyı önde tamamlayan <strong>" + getPlayerName(halfLeader) + "</strong>'a verildi.</li>\n    </ul>\n    <p style=\"color:#fde047; font-weight:700;\">2. Yarı (14 Tur) başladı! Artık rakip bölgelere saldırabilir ve rakip ana kaleyi kuşatabilirsiniz.</p>\n  ";
-  infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn\" onclick=\"closeInfoModal()\">2. Yarıya Başla</button>\n    </div>\n  ";
-  infoModal.classList.add("open");
-  if (typeof updateThemeFab === "function") updateThemeFab();
+  showHalfAnnounce(2, null);
 }
 function finishGame(forcedWinner, byCastleCapture) {
   clearInterval(state.timerId);
@@ -4145,7 +4265,7 @@ function finishGame(forcedWinner, byCastleCapture) {
   if (typeof updateThemeFab === "function") updateThemeFab();
 }
 function openRulesModal() {
-  infoModalContentEl.innerHTML = "\n    <h2 style=\"margin-top:0; color:#38bdf8;\">Oyun Kuralları (Görsel Rehber)</h2>\n    <div class=\"visual-rules-grid\">\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"65,24 95,41 95,75 65,92 35,75 35,41\" fill=\"#1e293b\" stroke=\"#38bdf8\" stroke-width=\"2.5\"/>\n          <text x=\"65\" y=\"62\" fill=\"#f8fafc\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Bölge</text>\n          <path d=\"M106 58 L136 58\" stroke=\"#facc15\" stroke-width=\"3\" stroke-dasharray=\"4 3\"/>\n          <polygon points=\"136,52 148,58 136,64\" fill=\"#facc15\"/>\n          <rect x=\"155\" y=\"34\" width=\"66\" height=\"48\" rx=\"10\" fill=\"#0f172a\" stroke=\"#38bdf8\" stroke-width=\"2\"/>\n          <text x=\"188\" y=\"55\" fill=\"#7dd3fc\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">20 Saniye</text>\n          <text x=\"188\" y=\"72\" fill=\"#cbd5e1\" font-size=\"10\" text-anchor=\"middle\">Biyoloji Sorusu</text>\n        </svg>\n        <h4>1. Hamle & 20 sn Soru</h4>\n        <p>Her turda her oyuncu kendi bölgelerine komşu tek bir hedef seçer ve 20 saniyelik sinir sistemi sorusunu yanıtlar. Yanlışta açıklama gösterilir ve sıra geçer.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <rect x=\"14\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#1e293b\" stroke=\"#64748b\"/>\n          <text x=\"65\" y=\"36\" fill=\"#93c5fd\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı (8 Tur)</text>\n          <text x=\"65\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Sadece Tarafsız Bölgeler</text>\n          <rect x=\"124\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#2a1714\" stroke=\"#f97316\"/>\n          <text x=\"175\" y=\"36\" fill=\"#fdba74\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">2. Yarı (14 Tur)</text>\n          <text x=\"175\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Rakip Bölge & Kale</text>\n          <rect x=\"24\" y=\"72\" width=\"192\" height=\"42\" rx=\"8\" fill=\"#0f172a\" stroke=\"#38bdf8\"/>\n          <text x=\"120\" y=\"90\" fill=\"#f8fafc\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı Sonu Paylaşımı</text>\n          <text x=\"120\" y=\"105\" fill=\"#cbd5e1\" font-size=\"9\" text-anchor=\"middle\">Önde bitiren ayrı ve ortakları alır, gerideki komşusunu alır</text>\n        </svg>\n        <h4>2. İki Yarı & 1. Yarı Sonu</h4>\n        <p>1. yarı (8 tur) sonunda önde bitiren oyuncu ayrı ve ortak komşu tarafsız bölgeleri, geride kalan oyuncu ise kendi komşularını alır. 2. yarıda (14 tur) savaş açılır.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"56,34 80,48 80,76 56,90 32,76 32,48\" fill=\"#ea580c\" stroke=\"#facc15\" stroke-width=\"2.5\" stroke-dasharray=\"5 3\"/>\n          <line x1=\"56\" y1=\"62\" x2=\"56\" y2=\"28\" stroke=\"#f8fafc\" stroke-width=\"2.5\"/>\n          <polygon points=\"57,28 74,33 57,39\" fill=\"#3b82f6\"/>\n          <path d=\"M90 58 L114 58\" stroke=\"#facc15\" stroke-width=\"2.5\"/>\n          <polygon points=\"114,53 124,58 114,63\" fill=\"#facc15\"/>\n          <polygon points=\"164,34 188,48 188,76 164,90 140,76 140,48\" fill=\"#2563eb\" stroke=\"#93c5fd\" stroke-width=\"2.5\"/>\n          <text x=\"164\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">Mavi</text>\n          <text x=\"120\" y=\"112\" fill=\"#fde047\" font-size=\"9.5\" font-weight=\"bold\" text-anchor=\"middle\">Kombo Bitince Bayrak Kalkar, Yüzey Döner</text>\n        </svg>\n        <h4>3. Kombo Bayrak & Yüzey Dönüşümü</h4>\n        <p>2. yarıda rakip bölge alınınca yüzey hemen değişmez, bölgeye 3D bayrak dikilir. Komboyu Bitir deyince bayraklar kalkar ve yüzey kalıcı olarak renge döner; yanlışta bayraklar kalkar.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"68,32 86,44 68,56 50,44\" fill=\"#eab308\" stroke=\"#fef08a\" stroke-width=\"1.5\"/>\n          <polygon points=\"53,48 68,56 68,84 53,76\" fill=\"#fef08a\"/>\n          <polygon points=\"68,56 83,48 83,76 68,84\" fill=\"#ca8a04\"/>\n          <text x=\"152\" y=\"45\" fill=\"#fde047\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">Ana Kale (3/3)</text>\n          <text x=\"152\" y=\"63\" fill=\"#e2e8f0\" font-size=\"10\" text-anchor=\"middle\">3 Zor Soru \u2022 30 sn</text>\n          <text x=\"152\" y=\"81\" fill=\"#86efac\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">Düşerse 19 - 0 Zafer!</text>\n        </svg>\n        <h4>4. Ana Kale Kuşatması</h4>\n        <p>Rakip ana kalesine saldırıldığında 30 saniyelik 3 zor soru sorulur. 3 soruyu da bilirse tüm harita (19 - 0) kazanan oyuncuya geçer; tek yanlışta kuşatma bozulur.</p>\n      </div>\n    </div>\n    <div class=\"rules-credit-footer\">\n      <span class=\"credit-signature\">Mahmud Enes Zilifli tarafından.</span>\n    </div>\n  ";
+  infoModalContentEl.innerHTML = "\n    <h2 class=\"how-title\" style=\"color:#38bdf8;\">Nasıl Oynanır?</h2>\n    <p style=\"text-align:center; color:#94a3b8; margin:0 0 6px;\">Bölgeleri fethet, soruları bil, rakibin kalesini kuşat.</p>\n    <div class=\"visual-rules-grid\">\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"65,24 95,41 95,75 65,92 35,75 35,41\" fill=\"#1e293b\" stroke=\"#38bdf8\" stroke-width=\"2.5\"/>\n          <text x=\"65\" y=\"62\" fill=\"#f8fafc\" font-size=\"13\" font-weight=\"bold\" text-anchor=\"middle\">Bölge</text>\n          <path d=\"M106 58 L136 58\" stroke=\"#facc15\" stroke-width=\"3\" stroke-dasharray=\"4 3\"/>\n          <polygon points=\"136,52 148,58 136,64\" fill=\"#facc15\"/>\n          <rect x=\"155\" y=\"34\" width=\"66\" height=\"48\" rx=\"10\" fill=\"#0f172a\" stroke=\"#38bdf8\" stroke-width=\"2\"/>\n          <text x=\"188\" y=\"55\" fill=\"#7dd3fc\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">20 Saniye</text>\n          <text x=\"188\" y=\"72\" fill=\"#cbd5e1\" font-size=\"10\" text-anchor=\"middle\">Biyoloji Sorusu</text>\n        </svg>\n        <h4>1. Hamle &amp; 20 sn Soru</h4>\n        <p>Sırası gelen oyuncu kendi bölgesine komşu bir hedef seçer ve 20 saniyelik sinir sistemi sorusunu yanıtlar. Doğru cevapta bölge ele geçirilir; yanlışta açıklama gösterilir ve sıra rakibe geçer.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <rect x=\"14\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#1e293b\" stroke=\"#64748b\"/>\n          <text x=\"65\" y=\"36\" fill=\"#93c5fd\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı (8 Tur)</text>\n          <text x=\"65\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Sadece Tarafsız Bölgeler</text>\n          <rect x=\"124\" y=\"18\" width=\"102\" height=\"42\" rx=\"8\" fill=\"#2a1714\" stroke=\"#f97316\"/>\n          <text x=\"175\" y=\"36\" fill=\"#fdba74\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">2. Yarı (14 Tur)</text>\n          <text x=\"175\" y=\"51\" fill=\"#cbd5e1\" font-size=\"9.5\" text-anchor=\"middle\">Rakip Bölge &amp; Kale</text>\n          <rect x=\"24\" y=\"72\" width=\"192\" height=\"42\" rx=\"8\" fill=\"#0f172a\" stroke=\"#38bdf8\"/>\n          <text x=\"120\" y=\"90\" fill=\"#f8fafc\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">1. Yarı Sonu Paylaşımı</text>\n          <text x=\"120\" y=\"105\" fill=\"#cbd5e1\" font-size=\"9\" text-anchor=\"middle\">Önde bitiren ayrı ve ortakları alır, gerideki komşusunu alır</text>\n        </svg>\n        <h4>2. İki Yarı &amp; 1. Yarı Sonu</h4>\n        <p>1. yarıda (8 tur) yalnızca tarafsız bölgeler alınır. Yarı sonunda önde bitiren ayrı ve ortak komşu tarafsızları, geride kalan kendi komşularını alır. 2. yarıda (14 tur) savaş açılır.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"56,34 80,48 80,76 56,90 32,76 32,48\" fill=\"#ea580c\" stroke=\"#facc15\" stroke-width=\"2.5\" stroke-dasharray=\"5 3\"/>\n          <line x1=\"56\" y1=\"62\" x2=\"56\" y2=\"28\" stroke=\"#f8fafc\" stroke-width=\"2.5\"/>\n          <polygon points=\"57,28 74,33 57,39\" fill=\"#3b82f6\"/>\n          <path d=\"M90 58 L114 58\" stroke=\"#facc15\" stroke-width=\"2.5\"/>\n          <polygon points=\"114,53 124,58 114,63\" fill=\"#facc15\"/>\n          <polygon points=\"164,34 188,48 188,76 164,90 140,76 140,48\" fill=\"#2563eb\" stroke=\"#93c5fd\" stroke-width=\"2.5\"/>\n          <text x=\"164\" y=\"66\" fill=\"#fff\" font-size=\"11\" font-weight=\"bold\" text-anchor=\"middle\">Mavi</text>\n          <text x=\"120\" y=\"112\" fill=\"#fde047\" font-size=\"9.5\" font-weight=\"bold\" text-anchor=\"middle\">Kombo Bitince Bayrak Kalkar, Yüzey Döner</text>\n        </svg>\n        <h4>3. Kombo Bayrak &amp; Yüzey Dönüşümü</h4>\n        <p>2. yarıda alınan rakip bölgeye hemen renk dönmez, 3D bayrak dikilir. &quot;Komboyu Bitir&quot;e basınca bayraklar kalkar ve yüzey kalıcı olarak renge döner; yanlışta bayraklar kalkar.</p>\n      </div>\n\n      <div class=\"rule-card\">\n        <svg viewBox=\"0 0 240 130\">\n          <polygon points=\"68,32 86,44 68,56 50,44\" fill=\"#eab308\" stroke=\"#fef08a\" stroke-width=\"1.5\"/>\n          <polygon points=\"53,48 68,56 68,84 53,76\" fill=\"#fef08a\"/>\n          <polygon points=\"68,56 83,48 83,76 68,84\" fill=\"#ca8a04\"/>\n          <text x=\"152\" y=\"45\" fill=\"#fde047\" font-size=\"12\" font-weight=\"bold\" text-anchor=\"middle\">Ana Kale (3/3)</text>\n          <text x=\"152\" y=\"63\" fill=\"#e2e8f0\" font-size=\"10\" text-anchor=\"middle\">3 Zor Soru &bull; 30 sn</text>\n          <text x=\"152\" y=\"81\" fill=\"#86efac\" font-size=\"10\" font-weight=\"bold\" text-anchor=\"middle\">Düşerse 19 - 0 Zafer!</text>\n        </svg>\n        <h4>4. Ana Kale Kuşatması</h4>\n        <p>Rakip ana kaleye saldırıldığında 30 saniyelik 3 zor soru sorulur. Üçünü de bilirse tüm harita (19 - 0) kazanan oyuncuya geçer; tek yanlışta kuşatma bozulur.</p>\n      </div>\n    </div>\n    <div class=\"rules-credit-footer\">\n      <span class=\"credit-signature\">Mahmud Enes Zilifli tarafından.</span>\n    </div>\n  ";
   infoModalFooterEl.innerHTML = "\n    <div class=\"modal-footer\">\n      <button class=\"continue-btn\" onclick=\"closeInfoModal()\">Kapat</button>\n    </div>\n  ";
   infoModal.classList.add("open");
   if (typeof updateThemeFab === "function") updateThemeFab();
@@ -4170,6 +4290,11 @@ document.getElementById("menuHowBtn").addEventListener("click", function () {
   openRulesModal();
 });
 document.getElementById("nameStartBtn").addEventListener("click", startGameWithNames);
+document.getElementById("nameBackBtn").addEventListener("click", function () {
+  nameScreenEl.classList.remove("open");
+  openMainMenu();
+});
+document.getElementById("announceBtn").addEventListener("click", closeAnnounce);
 p1NameInputEl.addEventListener("keydown", function (e) {
   if (e.key === "Enter") startGameWithNames();
 });
